@@ -3,6 +3,8 @@
 * Fix unhandled zone errors, duplicate-completion crashes on synchronous
   streams, and hangs on empty streams when awaiting a VM test socket
   connection.
+* Fix a crash when a timeout uses upper-case units, such as `--timeout 30S`
+  or `timeout: 30S` in `dart_test.yaml`.
 
 ## 1.34.0
 

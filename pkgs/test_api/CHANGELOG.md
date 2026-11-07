@@ -1,3 +1,8 @@
+## 0.7.17-wip
+
+* Fix `Timeout.parse` throwing an `ArgumentError` for upper-case units such as
+  `30S`.
+
 ## 0.7.16
 
 * Add `skip(String message)` function to mark the current test as skipped and
