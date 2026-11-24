@@ -26,7 +26,11 @@ because `matcher` helpers are top-level functions or getters returning a
 `Matcher`, whereas `checks` expectations are extension members on `Subject`.
 You can add `Subject` extensions with the same names alongside existing custom
 `Matcher` helpers and migrate both the utilities and their call sites
-incrementally.
+incrementally. When writing a `Subject` extension in a file that also imports
+`package:test/test.dart`, prefix calls on the subject with `this.` (or import
+only `package:test/scaffolding.dart` in that file): an unqualified `isEmpty;`
+or `equals(x);` inside the extension body resolves to the top-level matcher
+instead of `this.` and silently passes with no analyzer error.
 
 ### _Should_ I migrate all at once?
 
@@ -102,7 +106,7 @@ One exception is callback verification helpers (`expectAsync0` through
 `show` (for example, `import 'package:test/expect.dart' show expectAsync0;`) so
 `expect` and matchers stay out of scope. Calls to `fail(message)` from
 `expect.dart` can be replaced with `throw TestFailure(message)` from
-`package:test/scaffolding.dart`.
+`package:test/scaffolding.dart` (`test` 1.32.0+).
 
 ## Adopting checks in a package
 
@@ -300,8 +304,13 @@ expectations that accept a `Condition` (such as `completes`, `emits`, or
 -   Sign and zero comparisons (`isPositive`, `isNonPositive`, `isZero`,
     `isNonZero`, `isNonNegative`): Use `isGreaterThan(0)`, `isLessOrEqual(0)`,
     `equals(0)`, `not(.it()..equals(0))`, and `isGreaterOrEqual(0)`.
-    (`Subject<num>` does provide `isNegative` and `isNotNegative` getters, which
-    delegate to `num.isNegative` and therefore treat `-0.0` as negative.)
+    `Subject<num>` also provides `isNegative` and `isNotNegative` (delegating to
+    `num.isNegative`, which treats `-0.0` as negative). Because `isGreaterThan`,
+    `isGreaterOrEqual`, `isLessThan`, and `isLessOrEqual` use `compareTo` rather
+    than `<` / `>`, ordering, sign, and range replacements differ from `matcher`
+    for `double.nan` and `-0.0` (for example,
+    `check(double.nan).isGreaterThan(0)` passes where `isPositive` failed, and
+    `check(-0.0).isGreaterOrEqual(0)` fails where `isNonNegative` passed).
 -   Numeric range comparisons (`inClosedOpenRange`, `inExclusiveRange`,
     `inInclusiveRange`, `inOpenClosedRange`): Chain both bounds onto the same
     subject with cascades (for example,
@@ -316,15 +325,16 @@ expectations that accept a `Condition` (such as `completes`, `emits`, or
     wrap each expected element in a condition:
     `.deepEquals(expected.map((e) => Condition.it<Object?>()..equals(e)))`.
 -   `containsAll` (unordered subset allowing extra elements), `containsOnce`,
-    and `emitsInAnyOrder`: No built-in single-call equivalent yet. Keep `expect`
-    where needed, or for `containsOnce` filter the iterable first
-    (`check(items.where((e) => e == target)).length.equals(1)`).
+    `emitsInAnyOrder`, and the `isSorted*` matchers (`isSorted`,
+    `isSortedUsing`, `isSortedBy`, `isSortedByCompare`): No built-in single-call
+    equivalent yet. Keep `expect` where needed, or for `containsOnce` filter the
+    iterable first (`check(items.where((e) => e == target)).length.equals(1)`).
 -   `expectAsync0` through `expectAsync6`, `expectAsyncUntil0` through
     `expectAsyncUntil6`, and `neverCalled`: Continue to import
     `package:test/expect.dart` (optionally restricted with `show`) for these
     callback helpers.
 -   `fail(message)`: Replace with `throw TestFailure(message)` (exported from
-    `package:test/scaffolding.dart`).
+    `package:test/scaffolding.dart` in `test` 1.32.0+).
 
 ## Improvements you can expect
 
