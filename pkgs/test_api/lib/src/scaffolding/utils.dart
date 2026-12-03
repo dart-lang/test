@@ -5,6 +5,7 @@
 import 'dart:async';
 
 import '../backend/invoker.dart';
+import '../backend/test_failure.dart';
 
 /// Returns a [Future] that completes after the [event loop][] has run the given
 /// number of [times] (20 by default).
@@ -45,6 +46,10 @@ void printOnFailure(String message) {
 /// asynchronous errors. If the entire test should be skipped `return` from the
 /// test body after marking it as skipped.
 void markTestSkipped(String message) => _currentInvoker..skip(message);
+
+/// Convenience method for throwing a new [TestFailure] with the provided
+/// [message].
+Never fail(String message) => throw TestFailure(message);
 
 Invoker get _currentInvoker =>
     Invoker.current ??
