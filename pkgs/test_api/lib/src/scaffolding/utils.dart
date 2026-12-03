@@ -6,6 +6,7 @@ import 'dart:async';
 
 import '../backend/invoker.dart';
 import '../backend/test_failure.dart';
+import '../backend/test_skipped.dart';
 
 /// Returns a [Future] that completes after the [event loop][] has run the given
 /// number of [times] (20 by default).
@@ -44,12 +45,24 @@ void printOnFailure(String message) {
 ///
 /// A skipped test may still fail if any exception is thrown, including uncaught
 /// asynchronous errors. If the entire test should be skipped `return` from the
-/// test body after marking it as skipped.
+/// test body after marking it as skipped, or use [skip] to abort immediately.
 void markTestSkipped(String message) => _currentInvoker..skip(message);
 
 /// Convenience method for throwing a new [TestFailure] with the provided
 /// [message].
 Never fail(String message) => throw TestFailure(message);
+
+/// Marks the current test as skipped and immediately exits the test.
+///
+/// This throws an internal exception to unwind execution of the current test
+/// body or `setUp` callback without marking the test as failed. Any registered
+/// `tearDown` callbacks will still run, and a skipped test may still fail if
+/// any other exception is thrown, including in `tearDown` or uncaught
+/// asynchronous errors.
+Never skip(String message) {
+  markTestSkipped(message);
+  throw TestSkipped(message);
+}
 
 Invoker get _currentInvoker =>
     Invoker.current ??

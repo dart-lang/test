@@ -19,6 +19,7 @@ import 'suite_platform.dart';
 import 'test.dart';
 import 'test_failure.dart';
 import 'test_location.dart';
+import 'test_skipped.dart';
 import 'util/pretty_print.dart';
 
 /// A test in this isolate.
@@ -391,6 +392,9 @@ class Invoker {
   void _handleError(Zone zone, Object error, [StackTrace? stackTrace]) {
     // Ignore errors propagated from previous test runs
     if (_runCount != zone[#runCount]) return;
+
+    // A test skipped via `skip()` has already been marked skipped.
+    if (error is TestSkipped) return;
 
     // Get the chain information from the zone in which the error was thrown.
     zone.run(() {

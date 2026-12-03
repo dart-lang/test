@@ -28,6 +28,7 @@ export 'package:test_core/src/scaffolding.dart'
         registerException,
         setUp,
         setUpAll,
+        skip,
         spawnHybridCode,
         spawnHybridUri,
         tearDown,

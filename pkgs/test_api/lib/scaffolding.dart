@@ -29,4 +29,5 @@ export 'src/scaffolding/utils.dart'
         markTestSkipped,
         printOnFailure,
         pumpEventQueue,
-        registerException;
+        registerException,
+        skip;
