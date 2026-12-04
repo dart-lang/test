@@ -78,14 +78,12 @@ class _AllOf extends Matcher {
     bool verbose,
   ) {
     var matcher = matchState['matcher'] as Matcher?;
-    if (matcher != null) {
-      matcher.describeMismatch(
-        item,
-        mismatchDescription,
-        matchState['state'] as Map,
-        verbose,
-      );
-    }
+    matcher?.describeMismatch(
+      item,
+      mismatchDescription,
+      matchState['state'] as Map,
+      verbose,
+    );
     return mismatchDescription;
   }
 
