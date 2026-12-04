@@ -9,6 +9,10 @@
   matcher such as `completes`, directly or nested in other matchers. These
   operators can't combine asynchronous results correctly. The `throws`
   matchers are still allowed when matched against a synchronous callback.
+* Avoid calling `describeMismatch` in `expect` when `Matcher.matches` throws,
+  and report the thrown error alongside any provided `reason`. Also guard
+  `describeMismatch` in `allOf`, `having`, and deep `equals` matchers against
+  missing match state.
 
 ## 0.12.20
 

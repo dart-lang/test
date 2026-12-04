@@ -77,13 +77,15 @@ class _AllOf extends Matcher {
     Map matchState,
     bool verbose,
   ) {
-    var matcher = matchState['matcher'] as Matcher;
-    matcher.describeMismatch(
-      item,
-      mismatchDescription,
-      matchState['state'] as Map,
-      verbose,
-    );
+    var matcher = matchState['matcher'] as Matcher?;
+    if (matcher != null) {
+      matcher.describeMismatch(
+        item,
+        mismatchDescription,
+        matchState['state'] as Map,
+        verbose,
+      );
+    }
     return mismatchDescription;
   }
 
