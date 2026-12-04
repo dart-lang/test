@@ -43,6 +43,7 @@ export 'package:test_api/scaffolding.dart'
         printOnFailure,
         pumpEventQueue,
         registerException,
+        skip,
         spawnHybridCode,
         spawnHybridUri;
 

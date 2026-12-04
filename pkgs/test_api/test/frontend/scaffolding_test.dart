@@ -22,4 +22,8 @@ void main() {
       return;
     }
   });
+
+  test('skip is exported from package:test_api/scaffolding.dart', () {
+    skip('skipped via scaffolding');
+  });
 }

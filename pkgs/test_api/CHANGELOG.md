@@ -1,5 +1,7 @@
 ## 0.7.16-wip
 
+* Add `skip(String message)` function to mark the current test as skipped and
+  immediately exit the test.
 * Export `fail` from `package:test_api/scaffolding.dart`.
 * Add `globalSetup` and `addGlobalTearDown` APIs to run setup scripts once on
   the host runner and cache results across tests and suites.
