@@ -11,4 +11,19 @@ void main() {
       throw Exception('Unexpected message: ${failure.message}');
     }
   });
+
+  test('fail is exported from package:test_api/scaffolding.dart', () {
+    try {
+      fail('custom failure');
+    } on TestFailure catch (failure) {
+      if (failure.message != 'custom failure') {
+        throw Exception('Unexpected message: ${failure.message}');
+      }
+      return;
+    }
+  });
+
+  test('skip is exported from package:test_api/scaffolding.dart', () {
+    skip('skipped via scaffolding');
+  });
 }
