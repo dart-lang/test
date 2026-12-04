@@ -811,43 +811,34 @@ Future<Set<String>> _filterCoveragePackages(
 extension FastFirst<T> on Stream<T> {
   /// Like [first] but does not wait for the Future returned when cancelling the
   /// stream subscription.
+  ///
+  /// The stream must be a single-subscription stream (not a broadcast stream)
+  /// and must not emit events synchronously during [listen].
   Future<T> get fastFirst {
+    assert(!isBroadcast);
     final completer = Completer<T>();
-    StreamSubscription<T>? subscription;
-    var needsCancel = false;
-    void cancel() {
-      if (subscription case final subscription?) {
-        unawaited(subscription.cancel());
-      } else {
-        needsCancel = true;
-      }
-    }
-
+    late final StreamSubscription<T> subscription;
     subscription = listen(
       (value) {
-        if (completer.isCompleted) return;
-        cancel();
-        completer.complete(value);
+        if (completer.completeOnce(value)) {
+          unawaited(subscription.cancel());
+        }
       },
       onError: (Object error, StackTrace stackTrace) {
-        if (completer.isCompleted) return;
-        cancel();
-        completer.completeError(error, stackTrace);
+        if (completer.completeErrorOnce(error, stackTrace)) {
+          unawaited(subscription.cancel());
+        }
       },
       onDone: () {
-        if (completer.isCompleted) return;
-        completer.completeError(StateError('No element'));
+        completer.completeErrorOnce(StateError('No element'));
       },
     );
-    if (needsCancel) {
-      unawaited(subscription.cancel());
-    }
+    assert(!completer.isCompleted);
     return completer.future;
   }
 }
 
-
-extension <T> on Completer<T> {
+extension<T> on Completer<T> {
   /// Completes [future] with [value] if this completer is not already
   /// completed.
   ///
