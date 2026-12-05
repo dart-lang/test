@@ -3,121 +3,79 @@
 // BSD-style license that can be found in the LICENSE file.
 
 import 'dart:async';
-import 'dart:convert';
-import 'dart:io';
 
-import 'package:test/fake.dart';
+import 'package:async/async.dart';
 import 'package:test/test.dart';
 import 'package:test_core/src/runner/console.dart';
-import 'package:test_core/src/util/io.dart';
-
-class _FakeStdin extends StreamView<List<int>> with Fake implements Stdin {
-  _FakeStdin(super.stream);
-}
-
-class _FakeStdout extends Fake implements Stdout {
-  final buffer = StringBuffer();
-
-  @override
-  void write(Object? object) {
-    buffer.write(object);
-  }
-
-  @override
-  void writeln([Object? object = '']) {
-    buffer.writeln(object);
-  }
-}
 
 void main() {
-  late StreamController<List<int>> stdinController;
-  late _FakeStdin fakeStdin;
-  late _FakeStdout fakeStdout;
+  late StreamController<String> stdinController;
+  late StreamQueue<String> stdinLines;
+  late StringBuffer stdoutBuffer;
+  late Console console;
 
   setUp(() {
-    stdinController = StreamController<List<int>>();
-    fakeStdin = _FakeStdin(stdinController.stream);
-    fakeStdout = _FakeStdout();
+    stdinController = StreamController<String>();
+    stdinLines = StreamQueue(stdinController.stream);
+    stdoutBuffer = StringBuffer();
+    console = Console(
+      color: false,
+      stdinLines: stdinLines,
+      stdout: stdoutBuffer,
+    );
     addTearDown(() async {
-      final hadListener = stdinController.hasListener;
-      cancelStdinLines();
-      if (hadListener) {
-        await stdinController.close();
-      } else {
-        unawaited(stdinController.close());
-      }
+      await stdinLines.cancel(immediate: true);
+      await stdinController.close();
     });
   });
 
-  test(
-    'stopping an active console twice writes only one newline',
-    () => IOOverrides.runZoned(
-      () {
-        var console = Console(color: false);
-        console.stop();
-        expect(fakeStdout.buffer.toString(), '');
+  test('stopping an active console twice writes only one newline', () {
+    console.stop();
+    expect(stdoutBuffer.toString(), '');
 
-        console.start();
-        expect(fakeStdout.buffer.toString(), '> ');
+    console.start();
+    expect(stdoutBuffer.toString(), '> ');
 
-        console.stop();
-        expect(fakeStdout.buffer.toString(), '> \n');
+    console.stop();
+    expect(stdoutBuffer.toString(), '> \n');
 
-        console.stop();
-        expect(fakeStdout.buffer.toString(), '> \n');
-      },
-      stdin: () => fakeStdin,
-      stdout: () => fakeStdout,
-    ),
-  );
+    console.stop();
+    expect(stdoutBuffer.toString(), '> \n');
+  });
 
-  test(
-    'can restart and run commands after stopping',
-    () => IOOverrides.runZoned(
-      () async {
-        var pinged = Completer<void>();
-        var console = Console(color: false)
-          ..registerCommand('ping', 'Ping', pinged.complete);
+  test('can restart and run commands after stopping', () async {
+    var pinged = Completer<void>();
+    console.registerCommand('ping', 'Ping', pinged.complete);
 
-        console.start();
-        expect(fakeStdout.buffer.toString(), '> ');
+    console.start();
+    expect(stdoutBuffer.toString(), '> ');
 
-        console.stop();
-        expect(fakeStdout.buffer.toString(), '> \n');
+    console.stop();
+    expect(stdoutBuffer.toString(), '> \n');
 
-        console.start();
-        expect(fakeStdout.buffer.toString(), '> \n> ');
+    console.start();
+    expect(stdoutBuffer.toString(), '> \n> ');
 
-        stdinController.add(utf8.encode('ping\n'));
-        await pinged.future;
-        await pumpEventQueue();
-        expect(fakeStdout.buffer.toString(), '> \n> > ');
+    stdinController.add('ping');
+    await pinged.future;
+    await pumpEventQueue();
+    expect(stdoutBuffer.toString(), '> \n> > ');
 
-        console.stop();
-        console.stop();
-        expect(fakeStdout.buffer.toString(), '> \n> > \n');
-      },
-      stdin: () => fakeStdin,
-      stdout: () => fakeStdout,
-    ),
-  );
+    console.stop();
+    console.stop();
+    expect(stdoutBuffer.toString(), '> \n> > \n');
+  });
 
   test(
     'stopping after restarting synchronously still cancels the new prompt',
-    () => IOOverrides.runZoned(
-      () async {
-        var console = Console(color: false);
+    () async {
+      console.start();
+      console.stop();
+      console.start();
+      await pumpEventQueue();
 
-        console.start();
-        console.stop();
-        console.start();
-        await pumpEventQueue();
-
-        console.stop();
-        expect(fakeStdout.buffer.toString(), '> \n> \n');
-      },
-      stdin: () => fakeStdin,
-      stdout: () => fakeStdout,
-    ),
+      console.stop();
+      expect(stdoutBuffer.toString(), '> \n> \n');
+    },
   );
 }

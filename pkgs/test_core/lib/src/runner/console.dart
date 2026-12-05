@@ -3,12 +3,12 @@
 // BSD-style license that can be found in the LICENSE file.
 
 import 'dart:async';
-import 'dart:io';
+import 'dart:io' as io;
 import 'dart:math' as math;
 
 import 'package:async/async.dart';
 
-import '../util/io.dart';
+import '../util/io.dart' as io_util;
 
 /// An interactive console for taking user commands.
 class Console {
@@ -33,13 +33,28 @@ class Console {
   /// this is Windows or not outputting to a terminal.
   final String _noColor;
 
+  /// The queue of input lines to read commands from.
+  final StreamQueue<String> _stdinLines;
+
+  /// The sink to write prompts and newlines to.
+  final StringSink _stdout;
+
   /// Creates a new [Console].
   ///
   /// If [color] is true, this uses Unix terminal colors.
-  Console({bool color = true})
-    : _red = color ? '\u001b[31m' : '',
-      _bold = color ? '\u001b[1m' : '',
-      _noColor = color ? '\u001b[0m' : '' {
+  ///
+  /// If [stdinLines] is provided, commands are read from it instead of the
+  /// global standard input queue. If [stdout] is provided, prompts and newlines
+  /// are written to it instead of `dart:io`'s `stdout`.
+  Console({
+    bool color = true,
+    StreamQueue<String>? stdinLines,
+    StringSink? stdout,
+  }) : _red = color ? '\u001b[31m' : '',
+       _bold = color ? '\u001b[1m' : '',
+       _noColor = color ? '\u001b[0m' : '',
+       _stdinLines = stdinLines ?? io_util.stdinLines,
+       _stdout = stdout ?? io.stdout {
     registerCommand('help', 'Displays this help information.', _displayHelp);
   }
 
@@ -67,15 +82,17 @@ class Console {
     _running = true;
     unawaited(() async {
       while (_running) {
-        stdout.write('> ');
-        var nextLine = _nextLine = stdinLines.cancelable((queue) => queue.next);
+        _stdout.write('> ');
+        var nextLine = _nextLine = _stdinLines.cancelable(
+          (queue) => queue.next,
+        );
         var commandName = await nextLine.valueOrCancellation();
         if (commandName == null) break;
         if (_nextLine == nextLine) _nextLine = null;
 
         var command = _commands[commandName];
         if (command == null) {
-          stderr.writeln(
+          io.stderr.writeln(
             '${_red}Unknown command $_bold$commandName$_noColor$_red.'
             '$_noColor',
           );
@@ -91,7 +108,7 @@ class Console {
     _running = false;
     if (_nextLine case final nextLine?) {
       _nextLine = null;
-      stdout.writeln();
+      _stdout.writeln();
       unawaited(nextLine.cancel());
     }
   }
