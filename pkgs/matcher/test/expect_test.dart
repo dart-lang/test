@@ -171,4 +171,52 @@ void main() {
       );
     });
   });
+
+  group('when matcher.matches throws', () {
+    test('fails with TestFailure instead of calling describeMismatch', () {
+      expect(
+        () => expect(
+          'somestring',
+          allOf(containsPair('foo', 'bar')),
+          reason: 'oh noes!',
+        ),
+        throwsA(
+          isTestFailure(
+            allOf(
+              contains("Expected: (contains pair 'foo' => 'bar')"),
+              contains("Actual: 'somestring'"),
+              contains('oh noes!'),
+              contains('NoSuchMethodError'),
+            ),
+          ),
+        ),
+      );
+    });
+
+    test('reports the thrown error when no reason is given', () {
+      expect(
+        () => expect(Future.value(1), allOf(isNotNull, isNot(completes))),
+        throwsA(
+          isTestFailure(
+            contains('isNot cannot be used with asynchronous matchers'),
+          ),
+        ),
+      );
+    });
+
+    test('does not crash in deep equals describeMismatch', () {
+      expect(
+        () => expect([_ThrowingEquals()], [_ThrowingEquals()]),
+        throwsA(isTestFailure(contains('Bad state: boom'))),
+      );
+    });
+  });
+}
+
+class _ThrowingEquals {
+  @override
+  bool operator ==(Object other) => throw StateError('boom');
+
+  @override
+  int get hashCode => 0;
 }

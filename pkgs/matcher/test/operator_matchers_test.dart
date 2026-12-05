@@ -86,4 +86,26 @@ void main() {
       throwsArgumentError,
     );
   });
+
+  test('describeMismatch tolerates empty matchState', () {
+    expect(
+      allOf(containsPair('a', 'b'))
+          .describeMismatch('not a map', StringDescription(), {}, false)
+          .toString(),
+      isEmpty,
+    );
+    expect(
+      isA<String>()
+          .having((s) => s.length, 'length', 1)
+          .describeMismatch('x', StringDescription(), {}, false)
+          .toString(),
+      isEmpty,
+    );
+    expect(
+      equals([
+        1,
+      ]).describeMismatch([2], StringDescription(), {}, false).toString(),
+      isEmpty,
+    );
+  });
 }

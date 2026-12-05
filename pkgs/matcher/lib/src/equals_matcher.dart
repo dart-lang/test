@@ -322,7 +322,8 @@ class _DeepMatcher extends Matcher {
     Map matchState,
     bool verbose,
   ) {
-    var mismatch = matchState['mismatch'] as _Mismatch;
+    var mismatch = matchState['mismatch'] as _Mismatch?;
+    if (mismatch == null) return mismatchDescription;
     var describeProblem = mismatch.describeProblem;
     if (mismatch.location.isNotEmpty) {
       mismatchDescription
