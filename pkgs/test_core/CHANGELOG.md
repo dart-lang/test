@@ -29,6 +29,8 @@
   the protocol documents.
 * Add `skip(String message)` function to mark the current test as skipped and
   immediately exit the test.
+* Avoid printing an extra blank line when closing the debugging console after
+  it has already stopped.
 
 ## 0.6.21
 
