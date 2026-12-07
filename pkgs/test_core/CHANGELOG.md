@@ -1,4 +1,4 @@
-## 0.6.22-wip
+## 0.6.22
 
 * Default to the `failures-only` reporter when executed by an AI coding agent.
 * Print a summary of failing tests at the end of the `failures-only` reporter.
