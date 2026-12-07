@@ -1,4 +1,4 @@
-## 1.34.0-wip
+## 1.34.0
 
 * Add `skip(String message)` function to mark the current test as skipped and
   immediately exit the test.
