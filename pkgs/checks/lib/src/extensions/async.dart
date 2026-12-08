@@ -420,6 +420,17 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
     );
   }
 
+  /// Returns whether [queue] satisfies the remaining [conditions] in any order,
+  /// committing the ordering that consumes the most events.
+  ///
+  /// [remainingIndices] holds the indices into [conditions] that still need to
+  /// be satisfied at this step of the recursion.
+  ///
+  /// [everMatched] and [deepestFailure] are shared across all recursive calls
+  /// and indexed by original condition index: [everMatched] records whether
+  /// each condition succeeded in at least one attempted ordering, and
+  /// [deepestFailure] records each condition's failure from the ordering that
+  /// satisfied the most preceding conditions before reaching it.
   Future<bool> _tryInAnyOrder(
     StreamQueue<T> queue,
     List<Condition<StreamQueue<T>>> conditions,
