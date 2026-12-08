@@ -174,9 +174,8 @@ check(because: 'some explanation', actual).expectation();
     *not* be deep equality (this is unusual, nested collections are unlikely to
     have a meaningful equality), force using `operator ==` at the first level
     with `.deepEquals(expected.map((e) => Condition.it()..equals(e)))`;
--   `predicate`: for one-off checks, use `has('description', (v) => ...).isTrue`.
-    For reusable checks with tailored failure messages, write an extension on
-    `Subject<T>` using `context.expect` from `package:checks/context.dart`.
+-   `predicate`: Write an extension on `Subject<T>` using `context.expect` from
+    `package:checks/context.dart`.
 
 ## Improvements you can expect
 
