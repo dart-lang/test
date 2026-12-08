@@ -547,6 +547,32 @@ Which: threw 'error' at:
         ]);
         await check(queue).emits(.it()..equals(3));
       });
+      test('succeeds for many non-overlapping conditions', () async {
+        final queue = _countingStream(15);
+        await check(queue).inAnyOrder([
+          for (var i = 14; i >= 0; i--) .it()..emits(.it()..equals(i)),
+        ]);
+        await check(queue).isDone;
+      });
+      test(
+        'bails out without consuming events when overlapping conditions exceed '
+        'attempt limit',
+        () async {
+          final queue = _countingStream(8);
+          await check(queue).isRejectedByAsync(
+            .it()..inAnyOrder([
+              for (var i = 0; i < 8; i++)
+                .it()..emits(.it()..isGreaterOrEqual(0)),
+            ]),
+            actual: ['a stream'],
+            which: [
+              'exceeded the limit of 10000 condition checks while trying '
+                  'orderings; use fewer overlapping conditions',
+            ],
+          );
+          await check(queue).emits(.it()..equals(0));
+        },
+      );
     });
 
     group('neverEmits', () {

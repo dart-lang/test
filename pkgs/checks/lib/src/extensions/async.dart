@@ -347,7 +347,9 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
   /// satisfied, chooses the ordering which consumed the most events.
   ///
   /// Checking every ordering of [conditions] is O(n!) in the worst case, so
-  /// this should only be used with a small number of conditions.
+  /// this should only be used with a small number of overlapping conditions.
+  /// If checking orderings exceeds an internal limit of attempted condition
+  /// checks, this expectation fails without consuming any events.
   ///
   /// {@example /example/async/stream_queue/in_any_order.dart}
   @awaitNotRequired
@@ -373,14 +375,25 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
               conditionList.length,
               null,
             );
+        final budget = _AttemptBudget(_maxInAnyOrderAttempts);
         final matched = await _tryInAnyOrder(
           actual,
           conditionList,
           [for (var i = 0; i < conditionList.length; i++) i],
           everMatched,
           deepestFailure,
+          budget,
         );
         descriptions.addAll(await descriptionFuture);
+        if (budget.exceeded) {
+          return Rejection(
+            actual: ['a stream'],
+            which: [
+              'exceeded the limit of $_maxInAnyOrderAttempts condition checks '
+                  'while trying orderings; use fewer overlapping conditions',
+            ],
+          );
+        }
         if (matched) return null;
 
         int? bestIndex;
@@ -431,14 +444,19 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
   /// each condition succeeded in at least one attempted ordering, and
   /// [deepestFailure] records each condition's failure from the ordering that
   /// satisfied the most preceding conditions before reaching it.
+  ///
+  /// [budget] bounds the total number of condition checks across all recursive
+  /// calls so overlapping conditions cannot trigger unbounded O(n!) work.
   Future<bool> _tryInAnyOrder(
     StreamQueue<T> queue,
     List<Condition<StreamQueue<T>>> conditions,
     List<int> remainingIndices,
     List<bool> everMatched,
     List<({int satisfiedCount, CheckFailure failure})?> deepestFailure,
+    _AttemptBudget budget,
   ) async {
     if (remainingIndices.isEmpty) return true;
+    if (budget.exceeded) return false;
     final satisfiedCount = conditions.length - remainingIndices.length;
 
     void recordFailure(int index, CheckFailure failure) {
@@ -452,6 +470,7 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
     }
 
     if (remainingIndices.length == 1) {
+      if (!budget.consume()) return false;
       final index = remainingIndices.single;
       final failure = await conditions[index].softCheck(queue);
       if (failure == null) {
@@ -468,6 +487,7 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
     await [
       for (var i = 0; i < remainingIndices.length; i++)
         () async {
+          if (!budget.consume()) return;
           final index = remainingIndices[i];
           final copy = transaction.newQueue();
           final failure = await conditions[index].softCheck(copy);
@@ -487,6 +507,7 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
             rest,
             everMatched,
             deepestFailure,
+            budget,
           )) {
             return;
           }
@@ -498,8 +519,8 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
         }(),
     ].wait;
 
-    if (longestAccepted case final accepted?) {
-      transaction.commit(accepted);
+    if (!budget.exceeded && longestAccepted != null) {
+      transaction.commit(longestAccepted!);
       return true;
     }
     transaction.reject();
@@ -709,6 +730,27 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
         );
       }
     });
+  }
+}
+
+/// The maximum number of individual condition checks [StreamChecks.inAnyOrder]
+/// will perform before bailing out.
+const _maxInAnyOrderAttempts = 10000;
+
+/// Mutable budget shared across recursive [StreamChecks._tryInAnyOrder] calls.
+class _AttemptBudget {
+  int _remaining;
+  bool exceeded = false;
+
+  _AttemptBudget(this._remaining);
+
+  bool consume() {
+    if (_remaining <= 0) {
+      exceeded = true;
+      return false;
+    }
+    _remaining--;
+    return true;
   }
 }
 
