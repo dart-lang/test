@@ -5,6 +5,7 @@
 // ignore_for_file: deprecated_member_use_from_same_package
 
 import 'package:test_api/hooks.dart' show pumpEventQueue;
+import 'package:test_api/scaffolding.dart' show fail;
 
 import '../async_matcher_restriction.dart';
 import '../description.dart';

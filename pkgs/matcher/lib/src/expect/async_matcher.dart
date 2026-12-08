@@ -7,6 +7,7 @@
 import 'dart:async';
 
 import 'package:test_api/hooks.dart';
+import 'package:test_api/scaffolding.dart' show fail;
 
 import '../async_matcher_restriction.dart';
 import '../description.dart';
