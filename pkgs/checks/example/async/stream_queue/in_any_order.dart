@@ -20,5 +20,11 @@ void main() {
     //     emits 'third'
     // Actual: a stream
     // Which: did not satisfy all conditions in any order
+    // after satisfying 1 condition, failed to satisfy the condition at index 1 because it:
+    //   Actual: emits 'second'
+    //   Which: differs at offset 0:
+    //     third
+    //     second
+    //     ^
   });
 }

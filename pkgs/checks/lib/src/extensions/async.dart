@@ -367,12 +367,54 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
         final descriptionFuture = conditionList
             .map((c) async => await c.describe())
             .wait;
-        final matched = await _tryInAnyOrder(actual, conditionList);
+        final everMatched = List.filled(conditionList.length, false);
+        final deepestFailure =
+            List<({int satisfiedCount, CheckFailure failure})?>.filled(
+              conditionList.length,
+              null,
+            );
+        final matched = await _tryInAnyOrder(
+          actual,
+          conditionList,
+          [for (var i = 0; i < conditionList.length; i++) i],
+          everMatched,
+          deepestFailure,
+        );
         descriptions.addAll(await descriptionFuture);
         if (matched) return null;
+
+        int? bestIndex;
+        for (var i = 0; i < conditionList.length; i++) {
+          final failure = deepestFailure[i];
+          if (failure == null) continue;
+          if (bestIndex == null) {
+            bestIndex = i;
+            continue;
+          }
+          final bestNeverMatched = !everMatched[bestIndex];
+          final currentNeverMatched = !everMatched[i];
+          if (currentNeverMatched != bestNeverMatched) {
+            if (currentNeverMatched) bestIndex = i;
+          } else if (failure.satisfiedCount >
+              deepestFailure[bestIndex]!.satisfiedCount) {
+            bestIndex = i;
+          }
+        }
+
+        final chosen = deepestFailure[bestIndex!]!;
         return Rejection(
           actual: ['a stream'],
-          which: ['did not satisfy all conditions in any order'],
+          which: [
+            'did not satisfy all conditions in any order',
+            if (chosen.satisfiedCount > 0)
+              'after satisfying ${chosen.satisfiedCount} '
+                  '${chosen.satisfiedCount == 1 ? 'condition' : 'conditions'}, '
+                  'failed to satisfy the condition at index $bestIndex '
+                  'because it:'
+            else
+              'failed to satisfy the condition at index $bestIndex because it:',
+            ...indent(chosen.failure.describeNested()),
+          ],
         );
       },
     );
@@ -381,26 +423,62 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
   Future<bool> _tryInAnyOrder(
     StreamQueue<T> queue,
     List<Condition<StreamQueue<T>>> conditions,
+    List<int> remainingIndices,
+    List<bool> everMatched,
+    List<({int satisfiedCount, CheckFailure failure})?> deepestFailure,
   ) async {
-    if (conditions.isEmpty) return true;
-    if (conditions.length == 1) {
-      return await conditions.single.softCheck(queue) == null;
+    if (remainingIndices.isEmpty) return true;
+    final satisfiedCount = conditions.length - remainingIndices.length;
+
+    void recordFailure(int index, CheckFailure failure) {
+      final previous = deepestFailure[index];
+      if (previous == null || satisfiedCount > previous.satisfiedCount) {
+        deepestFailure[index] = (
+          satisfiedCount: satisfiedCount,
+          failure: failure,
+        );
+      }
+    }
+
+    if (remainingIndices.length == 1) {
+      final index = remainingIndices.single;
+      final failure = await conditions[index].softCheck(queue);
+      if (failure == null) {
+        everMatched[index] = true;
+        return true;
+      }
+      recordFailure(index, failure);
+      return false;
     }
 
     final transaction = queue.startTransaction();
     StreamQueue<T>? longestAccepted;
 
     await [
-      for (var i = 0; i < conditions.length; i++)
+      for (var i = 0; i < remainingIndices.length; i++)
         () async {
+          final index = remainingIndices[i];
           final copy = transaction.newQueue();
-          if (await conditions[i].softCheck(copy) != null) return;
+          final failure = await conditions[index].softCheck(copy);
+          if (failure != null) {
+            recordFailure(index, failure);
+            return;
+          }
+          everMatched[index] = true;
 
           final rest = [
-            for (var j = 0; j < conditions.length; j++)
-              if (j != i) conditions[j],
+            for (var j = 0; j < remainingIndices.length; j++)
+              if (j != i) remainingIndices[j],
           ];
-          if (!await _tryInAnyOrder(copy, rest)) return;
+          if (!await _tryInAnyOrder(
+            copy,
+            conditions,
+            rest,
+            everMatched,
+            deepestFailure,
+          )) {
+            return;
+          }
 
           if (longestAccepted == null ||
               copy.eventsDispatched > longestAccepted!.eventsDispatched) {

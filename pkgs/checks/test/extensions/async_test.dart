@@ -434,7 +434,64 @@ Which: threw 'error' at:
             .it()..emits(.it()..equals(2)),
           ]),
           actual: ['a stream'],
-          which: ['did not satisfy all conditions in any order'],
+          which: [
+            'did not satisfy all conditions in any order',
+            'after satisfying 1 condition, '
+                'failed to satisfy the condition at index 1 because it:',
+            '  Actual: emits <1>',
+            '  Which: is not equal',
+          ],
+        );
+      });
+      test('prefers a condition that never matched in any ordering', () async {
+        await check(
+          StreamQueue(Stream.fromIterable([1, 0, 2])),
+        ).isRejectedByAsync(
+          .it()..inAnyOrder([
+            .it()..emits(.it()..equals(0)),
+            .it()..emits(.it()..equals(99)),
+            .it()..emits(.it()..equals(1)),
+          ]),
+          actual: ['a stream'],
+          which: [
+            'did not satisfy all conditions in any order',
+            'after satisfying 2 conditions, '
+                'failed to satisfy the condition at index 1 because it:',
+            '  Actual: emits <2>',
+            '  Which: is not equal',
+          ],
+        );
+      });
+      test('reports a failure when all conditions match individually but not '
+          'together', () async {
+        await check(_countingStream(1)).isRejectedByAsync(
+          .it()..inAnyOrder([
+            .it()..emits(.it()..equals(0)),
+            .it()..emits(.it()..equals(0)),
+          ]),
+          actual: ['a stream'],
+          which: [
+            'did not satisfy all conditions in any order',
+            'after satisfying 1 condition, '
+                'failed to satisfy the condition at index 0 because it:',
+            '  Actual: a stream that closed',
+            '  Which: did not emit a value',
+          ],
+        );
+      });
+      test('fails when no condition matches at the start', () async {
+        await check(_countingStream(2)).isRejectedByAsync(
+          .it()..inAnyOrder([
+            .it()..emits(.it()..equals(10)),
+            .it()..emits(.it()..equals(20)),
+          ]),
+          actual: ['a stream'],
+          which: [
+            'did not satisfy all conditions in any order',
+            'failed to satisfy the condition at index 0 because it:',
+            '  Actual: emits <0>',
+            '  Which: is not equal',
+          ],
         );
       });
       test('fails for stream that closes early', () async {
@@ -444,7 +501,13 @@ Which: threw 'error' at:
             .it()..emits(.it()..equals(1)),
           ]),
           actual: ['a stream'],
-          which: ['did not satisfy all conditions in any order'],
+          which: [
+            'did not satisfy all conditions in any order',
+            'after satisfying 1 condition, '
+                'failed to satisfy the condition at index 1 because it:',
+            '  Actual: a stream that closed',
+            '  Which: did not emit a value',
+          ],
         );
       });
       test('gets described with the number of conditions', () async {
