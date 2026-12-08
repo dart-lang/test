@@ -28,26 +28,6 @@ extension StringChecks on Subject<String> {
     );
   }
 
-  /// Expects that this string is a substring of [expected] according to
-  /// [String.contains].
-  ///
-  /// {@example /example/string/string/is_substring_of.dart}
-  void isSubstringOf(String expected) {
-    context.expect(
-      () => prefixFirst('is a substring of ', literal(expected)),
-      predicateNoun: () {
-        final l = literal(expected).singleOrNull;
-        return l != null ? 'a substring of $l' : null;
-      },
-      (actual) {
-        if (expected.contains(actual)) return null;
-        return Rejection(
-          which: prefixFirst('is not a substring of ', literal(expected)),
-        );
-      },
-    );
-  }
-
   /// A [Subject] for the number of code units in the `String`.
   ///
   /// {@example /example/string/string/length.dart}
