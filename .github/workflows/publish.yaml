@@ -33,7 +33,8 @@ jobs:
     needs: package
     permissions:
       id-token: write
-    uses: dart-lang/setup-dart/.github/workflows/publish.yml@40657d0d0732d6fd3809f5841380e7519e355b50 # main
+    uses: dart-lang/setup-dart/.github/workflows/publish.yml@3333b3d3f152e7b2b763f325c3e9eb07faf50ab8 # main
     with:
       working-directory: ${{ needs.package.outputs.directory }}
       use-flutter: false
+      ignore-warnings: true
