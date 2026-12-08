@@ -81,6 +81,63 @@ void main() {
         );
       });
     });
+
+    group('satisfies', () {
+      test('succeeds when predicate returns true', () {
+        var whichCalled = false;
+        check(3).satisfies(
+          (v) => v.isOdd,
+          description: 'is odd',
+          which: (_) {
+            whichCalled = true;
+            return 'was even';
+          },
+        );
+        check(whichCalled).isFalse;
+      });
+      test('rejects with default description when predicate returns false', () {
+        check(2).isRejectedBy(.it()..satisfies((v) => v.isOdd));
+        check(
+          Condition.it<int>()..satisfies((v) => v.isOdd),
+        ).hasSyncDescription().deepEquals(['  satisfies a predicate']);
+      });
+      test('uses custom description when provided', () {
+        check(
+          Condition.it<int>()..satisfies((v) => v.isOdd, description: 'is odd'),
+        ).hasSyncDescription().deepEquals(['  is odd']);
+      });
+      test('splits multiline description into lines', () {
+        check(
+          Condition.it<int>()
+            ..satisfies((v) => v.isOdd, description: 'is odd\nand positive'),
+        ).hasSyncDescription().deepEquals(['  is odd', '  and positive']);
+      });
+      test('uses which callback when provided', () {
+        check(4).isRejectedBy(
+          .it()..satisfies(
+            (v) => v % 3 == 0,
+            description: 'is divisible by 3',
+            which: (v) => 'has remainder ${v % 3}',
+          ),
+          which: ['has remainder 1'],
+        );
+      });
+      test('splits multiline which into lines', () {
+        check(4).isRejectedBy(
+          .it()
+            ..satisfies((v) => v.isOdd, which: (v) => 'was $v\nwhich is even'),
+          which: ['was 4', 'which is even'],
+        );
+      });
+      test('omits which when callback returns null or empty string', () {
+        check(
+          2,
+        ).isRejectedBy(.it()..satisfies((v) => v.isOdd, which: (_) => null));
+        check(
+          2,
+        ).isRejectedBy(.it()..satisfies((v) => v.isOdd, which: (_) => ''));
+      });
+    });
   });
 
   group('BoolChecks', () {
