@@ -1,3 +1,8 @@
+## 0.6.23-wip
+
+* Avoid reporting an unhandled zone error from `DetachingFuture` when the
+  wrapped future completes with an error.
+
 ## 0.6.22
 
 * Default to the `failures-only` reporter when executed by an AI coding agent.
