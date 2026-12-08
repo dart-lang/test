@@ -1,5 +1,7 @@
 ## 0.6.23-wip
 
+* Avoid reporting an unhandled zone error from `DetachingFuture` when the
+  wrapped future completes with an error.
 * Fix unhandled zone errors, duplicate-completion crashes on synchronous
   streams, and hangs on empty streams when awaiting a VM test socket
   connection.
