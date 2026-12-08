@@ -163,6 +163,26 @@ extension CoreChecks<T> on Subject<T> {
       },
     );
   }
+
+  /// Expects that the value is contained by [expected] according to
+  /// [Iterable.contains].
+  ///
+  /// {@example /example/core/subject/is_contained_by.dart}
+  void isContainedBy(Iterable<T> expected) {
+    context.expect(
+      () => prefixFirst('is contained by ', literal(expected)),
+      predicateNoun: () {
+        final l = literal(expected).singleOrNull;
+        return l != null ? 'a value contained by $l' : null;
+      },
+      (actual) {
+        if (expected.contains(actual)) return null;
+        return Rejection(
+          which: prefixFirst('is not contained by ', literal(expected)),
+        );
+      },
+    );
+  }
 }
 
 extension BoolChecks on Subject<bool> {
