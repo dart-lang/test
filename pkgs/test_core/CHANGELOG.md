@@ -1,4 +1,4 @@
-## 0.6.22-wip
+## 0.6.22
 
 * Default to the `failures-only` reporter when executed by an AI coding agent.
 * Print a summary of failing tests at the end of the `failures-only` reporter.
@@ -27,6 +27,10 @@
 * The JSON reporter adds a `retried` field to `testDone` events and reports
   protocol version 0.1.2. A `setUpAll` that passes on retry is now hidden, as
   the protocol documents.
+* Add `skip(String message)` function to mark the current test as skipped and
+  immediately exit the test.
+* Avoid printing an extra blank line when closing the debugging console after
+  it has already stopped.
 
 ## 0.6.21
 

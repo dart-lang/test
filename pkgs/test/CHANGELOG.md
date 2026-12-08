@@ -1,5 +1,7 @@
-## 1.34.0-wip
+## 1.34.0
 
+* Add `skip(String message)` function to mark the current test as skipped and
+  immediately exit the test.
 * Default to the `failures-only` reporter when executed by an AI coding agent.
 * Print a summary of failing tests at the end of the `failures-only` reporter.
 * Support `globalSetup` and `addGlobalTearDown` to execute global setup scripts
