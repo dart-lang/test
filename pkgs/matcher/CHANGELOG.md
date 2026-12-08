@@ -15,6 +15,8 @@
   and report the thrown error alongside any provided `reason`. Also guard
   `describeMismatch` in `allOf`, `having`, and deep `equals` matchers against
   missing match state.
+* Cancel the temporary `StreamQueue` created when matching a `Stream` if the
+  stream emits an unexpected error, and wait for cancellation to complete.
 
 ## 0.12.20
 
