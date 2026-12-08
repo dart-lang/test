@@ -1,5 +1,7 @@
 ## 0.13.0-wip
 
+* Re-export `fail` from `package:test_api/scaffolding.dart` instead of defining
+  it in `package:matcher`, and require `test_api: '>=0.7.16 <0.8.0'`.
 * **BREAKING**: Remove the deprecated `mirror_matchers.dart` library.
 * Add a runnable example for every matcher, linked from its documentation, and
   a test that keeps the failure output recorded in those examples in sync with

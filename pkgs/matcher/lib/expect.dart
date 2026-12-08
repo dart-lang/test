@@ -4,9 +4,11 @@
 
 // ignore_for_file: deprecated_member_use_from_same_package
 
+export 'package:test_api/scaffolding.dart' show fail;
+
 export 'matcher.dart';
 
-export 'src/expect/expect.dart' show ErrorFormatter, expect, expectLater, fail;
+export 'src/expect/expect.dart' show ErrorFormatter, expect, expectLater;
 export 'src/expect/expect_async.dart'
     show
         Func0,
