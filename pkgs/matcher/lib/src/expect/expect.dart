@@ -20,8 +20,6 @@ import 'prints_matcher.dart';
 import 'throws_matcher.dart';
 import 'util/pretty_print.dart';
 
-export 'package:test_api/scaffolding.dart' show fail;
-
 /// The type used for functions that can be used to build up error reports
 /// upon failures in [expect].
 @Deprecated('Will be removed in 0.13.0.')
