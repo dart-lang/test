@@ -337,6 +337,86 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
     );
   }
 
+  /// Expects that the stream satisfies each condition in [conditions] in any
+  /// order.
+  ///
+  /// If this expectation fails, the source queue will be left in its original
+  /// state.
+  /// If this expectation succeeds, consumes as many events from the source
+  /// stream as are consumed by all the conditions. If multiple orderings are
+  /// satisfied, chooses the ordering which consumed the most events.
+  ///
+  /// Checking every ordering of [conditions] is O(n!) in the worst case, so
+  /// this should only be used with a small number of conditions.
+  ///
+  /// {@example /example/async/stream_queue/in_any_order.dart}
+  @awaitNotRequired
+  Future<void> inAnyOrder(
+    Iterable<Condition<StreamQueue<T>>> conditions,
+  ) async {
+    final conditionList = conditions.toList();
+    final descriptions = <Iterable<String>>[];
+    await _expectAsync(
+      () => descriptions.isEmpty
+          ? ['satisfies ${conditionList.length} conditions in any order']
+          : [
+              'satisfies in any order:',
+              for (final description in descriptions) ...description,
+            ],
+      (actual) async {
+        final descriptionFuture = conditionList
+            .map((c) async => await c.describe())
+            .wait;
+        final matched = await _tryInAnyOrder(actual, conditionList);
+        descriptions.addAll(await descriptionFuture);
+        if (matched) return null;
+        return Rejection(
+          actual: ['a stream'],
+          which: ['did not satisfy all conditions in any order'],
+        );
+      },
+    );
+  }
+
+  Future<bool> _tryInAnyOrder(
+    StreamQueue<T> queue,
+    List<Condition<StreamQueue<T>>> conditions,
+  ) async {
+    if (conditions.isEmpty) return true;
+    if (conditions.length == 1) {
+      return await conditions.single.softCheck(queue) == null;
+    }
+
+    final transaction = queue.startTransaction();
+    StreamQueue<T>? longestAccepted;
+
+    await [
+      for (var i = 0; i < conditions.length; i++)
+        () async {
+          final copy = transaction.newQueue();
+          if (await conditions[i].softCheck(copy) != null) return;
+
+          final rest = [
+            for (var j = 0; j < conditions.length; j++)
+              if (j != i) conditions[j],
+          ];
+          if (!await _tryInAnyOrder(copy, rest)) return;
+
+          if (longestAccepted == null ||
+              copy.eventsDispatched > longestAccepted!.eventsDispatched) {
+            longestAccepted = copy;
+          }
+        }(),
+    ].wait;
+
+    if (longestAccepted case final accepted?) {
+      transaction.commit(accepted);
+      return true;
+    }
+    transaction.reject();
+    return false;
+  }
+
   /// Expects that the stream statisfies at least one condition from
   /// [conditions].
   ///

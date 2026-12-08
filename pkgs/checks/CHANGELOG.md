@@ -1,6 +1,8 @@
 ## 0.4.1-wip
 
 - Add a data driven fix to replace `AsyncCondition` with `Condition`.
+- Add `CoreChecks.isContainedBy`, `StringChecks.isSubstringOf`, and
+  `StreamChecks.inAnyOrder`.
 
 ## 0.4.0
 

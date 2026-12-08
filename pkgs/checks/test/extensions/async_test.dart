@@ -395,6 +395,97 @@ Which: threw 'error' at:
       });
     });
 
+    group('inAnyOrder', () {
+      test('succeeds for empty conditions', () async {
+        final queue = _countingStream(1);
+        await check(queue).inAnyOrder([]);
+        await check(queue).emits(.it()..equals(0));
+      });
+      test('succeeds for single condition', () async {
+        await check(
+          _countingStream(1),
+        ).inAnyOrder([.it()..emits(.it()..equals(0))]);
+      });
+      test('succeeds for happy case in any order', () async {
+        await check(_countingStream(3)).inAnyOrder([
+          .it()..emits(.it()..equals(2)),
+          .it()..emits(.it()..equals(0)),
+          .it()..emits(.it()..equals(1)),
+        ]);
+      });
+      test('succeeds for duplicate conditions', () async {
+        final queue = StreamQueue(Stream.fromIterable([1, 2, 1]));
+        await check(queue).inAnyOrder([
+          .it()..emits(.it()..equals(1)),
+          .it()..emits(.it()..equals(1)),
+          .it()..emits(.it()..equals(2)),
+        ]);
+        await check(queue).isDone;
+      });
+      test('succeeds with emitsError and isDone', () async {
+        await check(
+          _countingStream(1, errorAt: 0),
+        ).inAnyOrder([.it()..isDone, .it()..emitsError<UnimplementedError>()]);
+      });
+      test('fails when no ordering satisfies all conditions', () async {
+        await check(_countingStream(2)).isRejectedByAsync(
+          .it()..inAnyOrder([
+            .it()..emits(.it()..equals(0)),
+            .it()..emits(.it()..equals(2)),
+          ]),
+          actual: ['a stream'],
+          which: ['did not satisfy all conditions in any order'],
+        );
+      });
+      test('fails for stream that closes early', () async {
+        await check(_countingStream(1)).isRejectedByAsync(
+          .it()..inAnyOrder([
+            .it()..emits(.it()..equals(0)),
+            .it()..emits(.it()..equals(1)),
+          ]),
+          actual: ['a stream'],
+          which: ['did not satisfy all conditions in any order'],
+        );
+      });
+      test('gets described with the number of conditions', () async {
+        await check(
+          Condition.it<StreamQueue<int>>()..inAnyOrder([.it(), .it()]),
+        ).hasAsyncDescriptionWhich(
+          .it()..deepEquals(['  satisfies 2 conditions in any order']),
+        );
+      });
+      test('uses a transaction', () async {
+        final queue = _countingStream(3);
+        await (Condition.it<StreamQueue<int>>()..inAnyOrder([
+              .it()..emits(.it()..equals(0)),
+              .it()..emits(.it()..equals(42)),
+            ]))
+            .softCheck(queue);
+        await check(queue).inOrder([
+          .it()..emits(.it()..equals(0)),
+          .it()..emits(.it()..equals(1)),
+          .it()..emits(.it()..equals(2)),
+          .it()..isDone,
+        ]);
+      });
+      test('consumes events', () async {
+        final queue = _countingStream(3);
+        await check(queue).inAnyOrder([
+          .it()..emits(.it()..equals(1)),
+          .it()..emits(.it()..equals(0)),
+        ]);
+        await check(queue).emits(.it()..equals(2));
+      });
+      test('chooses ordering that consumes the most events', () async {
+        final queue = _countingStream(4);
+        await check(queue).inAnyOrder([
+          .it()..emits(.it()..equals(0)),
+          .it()..mayEmitMultiple(.it()..isLessThan(3)),
+        ]);
+        await check(queue).emits(.it()..equals(3));
+      });
+    });
+
     group('neverEmits', () {
       test(
         'succeeds for a stream that closes without emitting a matching value',

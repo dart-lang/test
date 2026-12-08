@@ -16,6 +16,13 @@ void main() {
         which: ["does not contain 'kayleb'"],
       );
     });
+    test('isSubstringOf', () {
+      check('bo').isSubstringOf('bob');
+      check('kayleb').isRejectedBy(
+        .it()..isSubstringOf('bob'),
+        which: ["is not a substring of 'bob'"],
+      );
+    });
     test('length', () {
       check('bob').length.equals(3);
     });
