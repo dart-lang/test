@@ -76,7 +76,7 @@ its `1.0.0` form while final feedback is gathered. Breaking changes remain
 possible during the preview window (with `dart fix` support provided when
 practical), and because `checks` is a `dev_dependency`, its version constraint
 does not affect downstream consumers of published packages. Projects that
-require strict stability guarantees can wait for `1.0.0`.
+prefer high confidence of stability can wait for `1.0.0`.
 
 See some of the [improvements you can expect in
 checks](#improvements-you-can-expect) below.
