@@ -214,6 +214,209 @@ void main() {
     });
   });
 
+  group('skip()', () {
+    test('prints the skip reason and stops executing the test', () async {
+      await d.file('test.dart', '''
+        import 'package:test/test.dart';
+
+        void main() {
+          test('skipped', () {
+            skip('some reason');
+            fail('should not be reached');
+          });
+        }
+      ''').create();
+
+      var test = await runTest(['test.dart']);
+      expect(
+        test.stdout,
+        containsInOrder([
+          '+0: skipped',
+          '  some reason',
+          '~1: All tests skipped.',
+        ]),
+      );
+      await test.shouldExit(0);
+    });
+
+    test('works asynchronously', () async {
+      await d.file('test.dart', '''
+        import 'package:test/test.dart';
+
+        void main() {
+          test('skipped async', () async {
+            await Future<void>.value();
+            skip('async reason');
+            fail('should not be reached');
+          });
+        }
+      ''').create();
+
+      var test = await runTest(['test.dart']);
+      expect(
+        test.stdout,
+        containsInOrder([
+          '+0: skipped async',
+          '  async reason',
+          '~1: All tests skipped.',
+        ]),
+      );
+      await test.shouldExit(0);
+    });
+
+    test('runs tearDown and addTearDown callbacks', () async {
+      await d.file('test.dart', '''
+        import 'package:test/test.dart';
+
+        void main() {
+          tearDown(() => print('in tearDown'));
+
+          test('skipped', () {
+            addTearDown(() => print('in addTearDown'));
+            skip('some reason');
+            print('after skip');
+          });
+        }
+      ''').create();
+
+      var test = await runTest(['test.dart']);
+      expect(
+        test.stdout,
+        containsInOrder([
+          '+0: skipped',
+          '  some reason',
+          'in addTearDown',
+          'in tearDown',
+          '~1: All tests skipped.',
+        ]),
+      );
+      expect(test.stdout, neverEmits(contains('after skip')));
+      await test.shouldExit(0);
+    });
+
+    test('still fails if tearDown throws', () async {
+      await d.file('test.dart', '''
+        import 'package:test/test.dart';
+
+        void main() {
+          tearDown(() => throw 'tearDown error');
+
+          test('failing', () {
+            skip('some reason');
+          });
+        }
+      ''').create();
+
+      var test = await runTest(['test.dart']);
+      expect(
+        test.stdout,
+        containsInOrder([
+          '+0: failing',
+          '  some reason',
+          '+0 -1: failing [E]',
+          '  tearDown error',
+          '+0 -1: Some tests failed.',
+        ]),
+      );
+      await test.shouldExit(1);
+    });
+
+    test('can be called in setUp and still runs tearDown', () async {
+      await d.file('test.dart', '''
+        import 'package:test/test.dart';
+
+        void main() {
+          setUp(() {
+            skip('skipped in setUp');
+          });
+
+          tearDown(() => print('in tearDown'));
+
+          test('skipped', () {
+            print('in test body');
+          });
+        }
+      ''').create();
+
+      var test = await runTest(['test.dart']);
+      expect(
+        test.stdout,
+        containsInOrder([
+          '+0: skipped',
+          '  skipped in setUp',
+          'in tearDown',
+          '~1: All tests skipped.',
+        ]),
+      );
+      expect(test.stdout, neverEmits(contains('in test body')));
+      await test.shouldExit(0);
+    });
+
+    test('error when called after the test succeeded', () async {
+      await d.file('test.dart', '''
+        import 'dart:async';
+
+        import 'package:test/test.dart';
+
+        void main() {
+          var skipCompleter = Completer<void>();
+          var waitCompleter = Completer<void>();
+          test('skip', () {
+            skipCompleter.future.then((_) {
+              waitCompleter.complete();
+              skip('some reason');
+            });
+          });
+
+          // Trigger the skip completer in a following test to ensure that it
+          // only fires after skip has completed successfully.
+          test('wait', () async {
+            skipCompleter.complete();
+            await waitCompleter.future;
+          });
+        }
+      ''').create();
+
+      var test = await runTest(['test.dart']);
+      expect(
+        test.stdout,
+        containsInOrder([
+          '+0: skip',
+          '+1: wait',
+          '+0 -1: skip',
+          'This test was marked as skipped after it had already completed.',
+          'Make sure to use a matching library which informs the test runner',
+          'of pending async work.',
+          '+1 -1: Some tests failed.',
+        ]),
+      );
+      await test.shouldExit(1);
+    });
+
+    test('skip is exported from package:test/scaffolding.dart', () async {
+      await d.file('test.dart', '''
+        import 'package:test/scaffolding.dart';
+
+        void main() {
+          test('skipped', () {
+            skip('from scaffolding');
+          });
+        }
+      ''').create();
+
+      var test = await runTest(['test.dart']);
+      expect(
+        test.stdout,
+        containsInOrder([
+          '+0: skipped',
+          '  from scaffolding',
+          '~1: All tests skipped.',
+        ]),
+      );
+      await test.shouldExit(0);
+    });
+  });
+
   group('errors', () {
     test('when called after the test succeeded', () async {
       await d.file('test.dart', '''
