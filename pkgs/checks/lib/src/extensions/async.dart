@@ -482,45 +482,49 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
     }
 
     final transaction = queue.startTransaction();
+    // Create all sibling queues before any branch consumes events, because
+    // StreamQueueTransaction's underlying StreamSplitter closes once all
+    // existing splits finish reading the stream.
+    final copies = [
+      for (var i = 0; i < remainingIndices.length; i++) transaction.newQueue(),
+    ];
     StreamQueue<T>? longestAccepted;
 
-    await [
-      for (var i = 0; i < remainingIndices.length; i++)
-        () async {
-          if (!budget.consume()) return;
-          final index = remainingIndices[i];
-          final copy = transaction.newQueue();
-          final failure = await conditions[index].softCheck(copy);
-          if (failure != null) {
-            recordFailure(index, failure);
-            return;
-          }
-          everMatched[index] = true;
+    for (var i = 0; i < remainingIndices.length; i++) {
+      if (!budget.consume()) break;
+      final index = remainingIndices[i];
+      final copy = copies[i];
+      final failure = await conditions[index].softCheck(copy);
+      if (failure != null) {
+        recordFailure(index, failure);
+        continue;
+      }
+      everMatched[index] = true;
 
-          final rest = [
-            for (var j = 0; j < remainingIndices.length; j++)
-              if (j != i) remainingIndices[j],
-          ];
-          if (!await _tryInAnyOrder(
-            copy,
-            conditions,
-            rest,
-            everMatched,
-            deepestFailure,
-            budget,
-          )) {
-            return;
-          }
+      final rest = [
+        for (var j = 0; j < remainingIndices.length; j++)
+          if (j != i) remainingIndices[j],
+      ];
+      if (!await _tryInAnyOrder(
+        copy,
+        conditions,
+        rest,
+        everMatched,
+        deepestFailure,
+        budget,
+      )) {
+        if (budget.exceeded) break;
+        continue;
+      }
 
-          if (longestAccepted == null ||
-              copy.eventsDispatched > longestAccepted!.eventsDispatched) {
-            longestAccepted = copy;
-          }
-        }(),
-    ].wait;
+      if (longestAccepted == null ||
+          copy.eventsDispatched > longestAccepted.eventsDispatched) {
+        longestAccepted = copy;
+      }
+    }
 
     if (!budget.exceeded && longestAccepted != null) {
-      transaction.commit(longestAccepted!);
+      transaction.commit(longestAccepted);
       return true;
     }
     transaction.reject();
