@@ -10,7 +10,7 @@
 /// variable it won't be garbage collected which means all zone variables and
 /// variables in async functions get leaked. [DetachingFuture] works around this
 /// by forgetting the original [Future] after it has resolved, and wrapping the
-/// resolved value with `Future.value` for later calls.
+/// resolved value with `Future.syncValue` for later calls.
 ///
 /// https://github.com/dart-lang/sdk/issues/42457
 /// https://github.com/dart-lang/sdk/issues/42458
@@ -28,5 +28,5 @@ class DetachingFuture<T> {
     }).ignore();
   }
 
-  Future<T> get asFuture => _inProgress ?? Future.value(_value);
+  Future<T> get asFuture => _inProgress ?? Future.syncValue(_value);
 }
