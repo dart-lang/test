@@ -1,3 +1,9 @@
+## 0.6.23-wip
+
+* Fix unhandled zone errors, duplicate-completion crashes on synchronous
+  streams, and hangs on empty streams when awaiting a VM test socket
+  connection.
+
 ## 0.6.22
 
 * Default to the `failures-only` reporter when executed by an AI coding agent.
@@ -31,9 +37,6 @@
   immediately exit the test.
 * Avoid printing an extra blank line when closing the debugging console after
   it has already stopped.
-* Fix unhandled zone errors, duplicate-completion crashes on synchronous
-  streams, and hangs on empty streams when awaiting a VM test socket
-  connection.
 
 ## 0.6.21
 
