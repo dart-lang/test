@@ -33,6 +33,9 @@ void registerException(
 
 /// Prints [message] if and when the current test fails.
 ///
+/// When called from a `setUpAll` callback, [message] is printed if any test in
+/// the group fails.
+///
 /// This is intended for test infrastructure to provide debugging information
 /// without cluttering the output for successful tests. Note that unlike
 /// [print], each individual message passed to [printOnFailure] will be

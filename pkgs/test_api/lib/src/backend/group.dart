@@ -41,6 +41,11 @@ class Group implements GroupEntry {
   /// This is `null` if no `setUpAll` callbacks were declared.
   final Test? setUpAll;
 
+  /// Messages passed to `printOnFailure` by this group's `setUpAll` callback.
+  ///
+  /// These are printed when any test in this group (or a nested group) fails.
+  final printsOnFailureMessages = <String>[];
+
   /// A test to run after all tests in the group.
   ///
   /// This is `null` if no `tearDown` callbacks were declared.

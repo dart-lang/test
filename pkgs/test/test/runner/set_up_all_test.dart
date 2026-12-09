@@ -110,4 +110,188 @@ void main() {
     var test = await runTest(['test.dart'], vmArgs: ['--enable-asserts']);
     await test.shouldExit(0);
   });
+
+  group('printOnFailure', () {
+    test('in setUpAll prints when a test fails', () async {
+      await d.file('test.dart', r'''
+          import 'package:test/test.dart';
+
+          void main() {
+            setUpAll(() {
+              printOnFailure('setUpAll context');
+            });
+
+            test('fails', () {
+              fail('fail');
+            });
+          }
+          ''').create();
+
+      var test = await runTest(['test.dart']);
+      expect(test.stdout, emitsThrough(contains('setUpAll context')));
+      await test.shouldExit(1);
+    });
+
+    test('in setUpAll does not print when tests pass', () async {
+      await d.file('test.dart', r'''
+          import 'package:test/test.dart';
+
+          void main() {
+            setUpAll(() {
+              printOnFailure('setUpAll context');
+            });
+
+            test('passes', () {});
+          }
+          ''').create();
+
+      var test = await runTest(['test.dart']);
+      expect(test.stdout, neverEmits(contains('setUpAll context')));
+      await test.shouldExit(0);
+    });
+
+    test('in nested setUpAll callbacks prints for the failing test', () async {
+      await d.file('test.dart', r'''
+          import 'package:test/test.dart';
+
+          void main() {
+            group('outer', () {
+              setUpAll(() {
+                printOnFailure('outer context');
+              });
+
+              group('inner', () {
+                setUpAll(() {
+                  printOnFailure('inner context');
+                });
+
+                test('fails', () {
+                  fail('fail');
+                });
+              });
+            });
+          }
+          ''').create();
+
+      var test = await runTest(['test.dart']);
+      expect(test.stdout, emitsThrough(contains('outer context')));
+      expect(test.stdout, emitsThrough(contains('inner context')));
+      await test.shouldExit(1);
+    });
+
+    test('in setUpAll does not print for tests in unrelated groups', () async {
+      await d.file('test.dart', r'''
+          import 'package:test/test.dart';
+
+          void main() {
+            group('with context', () {
+              setUpAll(() {
+                printOnFailure('group context');
+              });
+
+              test('passes', () {});
+            });
+
+            group('without context', () {
+              test('fails', () {
+                fail('fail');
+              });
+            });
+          }
+          ''').create();
+
+      var test = await runTest(['test.dart']);
+      expect(test.stdout, neverEmits(contains('group context')));
+      await test.shouldExit(1);
+    });
+
+    test('in setUpAll prints when setUpAll itself fails', () async {
+      await d.file('test.dart', r'''
+          import 'package:test/test.dart';
+
+          void main() {
+            setUpAll(() {
+              printOnFailure('setUpAll context');
+              throw 'oh no';
+            });
+
+            test('never runs', () {});
+          }
+          ''').create();
+
+      var test = await runTest(['test.dart']);
+      expect(test.stdout, emitsThrough(contains('setUpAll context')));
+      await test.shouldExit(1);
+    });
+
+    test('in setUpAll prints for each failing test', () async {
+      await d.file('test.dart', r'''
+          import 'package:test/test.dart';
+
+          void main() {
+            setUpAll(() {
+              printOnFailure('setUpAll context');
+            });
+
+            test('fails 1', () {
+              fail('fail 1');
+            });
+
+            test('fails 2', () {
+              fail('fail 2');
+            });
+          }
+          ''').create();
+
+      var test = await runTest(['test.dart']);
+      expect(test.stdout, emitsThrough(contains('setUpAll context')));
+      expect(test.stdout, emitsThrough(contains('setUpAll context')));
+      await test.shouldExit(1);
+    });
+
+    test('in tearDownAll remains scoped to the tearDownAll test', () async {
+      await d.file('test.dart', r'''
+          import 'package:test/test.dart';
+
+          void main() {
+            group('group', () {
+              test('fails', () {
+                fail('fail');
+              });
+
+              tearDownAll(() {
+                printOnFailure('tearDownAll context');
+              });
+            });
+          }
+          ''').create();
+
+      // The tearDownAll succeeds, so its message must not be printed even
+      // though a test in the group failed.
+      var test = await runTest(['test.dart']);
+      expect(test.stdout, neverEmits(contains('tearDownAll context')));
+      await test.shouldExit(1);
+    });
+
+    test('in tearDownAll prints when tearDownAll fails', () async {
+      await d.file('test.dart', r'''
+          import 'package:test/test.dart';
+
+          void main() {
+            group('group', () {
+              test('passes', () {});
+
+              tearDownAll(() {
+                printOnFailure('tearDownAll context');
+                throw 'oh no';
+              });
+            });
+          }
+          ''').create();
+
+      var test = await runTest(['test.dart']);
+      expect(test.stdout, emitsThrough(contains('tearDownAll context')));
+      await test.shouldExit(1);
+    });
+  });
 }
