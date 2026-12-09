@@ -229,6 +229,11 @@ class Invoker {
   /// Messages to print if and when this test fails.
   final _printsOnFailure = <String>[];
 
+  /// Whether group `setUpAll` messages have been printed for the current run.
+  ///
+  /// Reset on each run so retried tests print them again if they fail.
+  var _printedGroupOnFailure = false;
+
   Invoker._(
     Suite suite,
     LocalTest test, {
@@ -435,10 +440,15 @@ class Invoker {
     _controller.addError(error, stackTrace!);
 
     // Print messages registered by `setUpAll` callbacks in this test's
-    // ancestor groups, from the outermost group inwards.
-    for (final group in liveTest.groups) {
-      if (group.printsOnFailureMessages.isNotEmpty) {
-        _print(group.printsOnFailureMessages.join('\n\n'));
+    // ancestor groups, from the outermost group inwards. A test may fail
+    // multiple times (for example with multiple asynchronous errors), but
+    // the group messages are only printed once per run.
+    if (!_printedGroupOnFailure) {
+      _printedGroupOnFailure = true;
+      for (final group in liveTest.groups) {
+        if (group.printsOnFailureMessages.isNotEmpty) {
+          _print(group.printsOnFailureMessages.join('\n\n'));
+        }
       }
     }
 
@@ -468,6 +478,7 @@ class Invoker {
   void _onRun() {
     _controller.setState(const State(Status.running, Result.success));
 
+    _printedGroupOnFailure = false;
     _runCount++;
     Chain.capture(
       () {

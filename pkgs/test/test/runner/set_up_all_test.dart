@@ -293,5 +293,50 @@ void main() {
       expect(test.stdout, emitsThrough(contains('tearDownAll context')));
       await test.shouldExit(1);
     });
+
+    test('in setUpAll prints once when a test fails multiple times', () async {
+      await d.file('test.dart', r'''
+          import 'package:test/test.dart';
+
+          void main() {
+            setUpAll(() {
+              printOnFailure('setUpAll context');
+            });
+
+            test('fails multiple times', () {
+              addTearDown(() {
+                throw StateError('tearDown failure');
+              });
+              fail('test failure');
+            });
+          }
+          ''').create();
+
+      var test = await runTest(['test.dart']);
+      var output = await test.stdoutStream().join('\n');
+      expect('setUpAll context'.allMatches(output), hasLength(1));
+      await test.shouldExit(1);
+    });
+
+    test('in setUpAll prints once per run when a test is retried', () async {
+      await d.file('test.dart', r'''
+          import 'package:test/test.dart';
+
+          void main() {
+            setUpAll(() {
+              printOnFailure('setUpAll context');
+            });
+
+            test('fails', () {
+              fail('fail');
+            }, retry: 1);
+          }
+          ''').create();
+
+      var test = await runTest(['test.dart']);
+      var output = await test.stdoutStream().join('\n');
+      expect('setUpAll context'.allMatches(output), hasLength(2));
+      await test.shouldExit(1);
+    });
   });
 }
