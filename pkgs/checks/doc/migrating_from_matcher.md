@@ -135,6 +135,10 @@ check(because: 'some explanation', actual).expectation();
 -   `hasLength(expected)` -> `length.equals(expected)`
 -   `isNot(Matcher)` -> `not(condition)`
 -   `pairwiseCompare` -> `pairwiseMatches`
+-   `predicate` -> `satisfies(predicate, description: ...)`. Prefer decomposing
+    values with `has` extensions and checking normal expectations or custom
+    extensions on the derived results; reserve `satisfies` for one-off
+    predicates where decomposition is impractical.
 -   `same` -> `identicalTo`
 -   `stringContainsInOrder` -> `Subject<String>.containsInOrder`
 -   `prints` -> `Subject<void Function()>.prints()` (or
@@ -169,7 +173,6 @@ check(because: 'some explanation', actual).expectation();
     *not* be deep equality (this is unusual, nested collections are unlikely to
     have a meaningful equality), force using `operator ==` at the first level
     with `.deepEquals(expected.map((e) => Condition.it()..equals(e)))`;
--   `predicate`: TODO add missing expectation
 
 ## Improvements you can expect
 

@@ -1,6 +1,7 @@
 ## 0.4.1-wip
 
 - Add a data driven fix to replace `AsyncCondition` with `Condition`.
+- Add `CoreChecks.satisfies` to handle the value in an arbitrary predicate.
 
 ## 0.4.0
 

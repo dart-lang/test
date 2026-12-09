@@ -163,6 +163,44 @@ extension CoreChecks<T> on Subject<T> {
       },
     );
   }
+
+  /// Expects that [predicate] returns `true` for the value.
+  ///
+  /// Prefer decomposing values with [has] (or custom extension getters using
+  /// [has]) and checking normal expectations or custom extensions on the
+  /// derived results. Decomposed checks produce clearer failure messages that
+  /// show both the extracted value and how it differed from the expectation.
+  /// For reusable custom checks, write an extension on `Subject<T>` using
+  /// [Context.expect] from `package:checks/context.dart`.
+  ///
+  /// If [description] is provided, it is used as the expectation clause in
+  /// failure messages (for example, `'is odd'`). Otherwise it defaults to
+  /// `'satisfies a predicate'`.
+  ///
+  /// If [which] is provided, it is called with the failing value to produce
+  /// an additional `Which:` detail in failure messages.
+  ///
+  /// {@example /example/core/subject/satisfies.dart}
+  void satisfies(
+    bool Function(T) predicate, {
+    String? description,
+    String? Function(T)? which,
+  }) {
+    context.expect(
+      () => description != null
+          ? LineSplitter.split(description)
+          : const ['satisfies a predicate'],
+      (actual) {
+        if (predicate(actual)) return null;
+        final reason = which?.call(actual);
+        return Rejection(
+          which: reason != null && reason.isNotEmpty
+              ? LineSplitter.split(reason)
+              : null,
+        );
+      },
+    );
+  }
 }
 
 extension BoolChecks on Subject<bool> {
