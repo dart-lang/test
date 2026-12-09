@@ -17,6 +17,8 @@
   missing match state.
 * Cancel the temporary `StreamQueue` created when matching a `Stream` if the
   stream emits an unexpected error, and wait for cancellation to complete.
+* Fix a hang when an `AsyncMatcher` nested in a synchronous matcher such as
+  `allOf` fails or matches a `Future` that completes with an error.
 
 ## 0.12.20
 
