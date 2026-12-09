@@ -10,6 +10,8 @@
   always passed and hid the failure.
 * Wait for asynchronous callbacks (such as `expectAsync0`) registered after an
   `await` in `tearDown`, `addTearDown`, and `tearDownAll`.
+* Support `printOnFailure` in `setUpAll` callbacks. Messages are printed when
+  any test in the group fails.
 
 ## 0.7.15
 
