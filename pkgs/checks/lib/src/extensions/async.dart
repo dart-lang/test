@@ -337,6 +337,200 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
     );
   }
 
+  /// Expects that the stream satisfies each condition in [conditions] in any
+  /// order.
+  ///
+  /// If this expectation fails, the source queue will be left in its original
+  /// state.
+  /// If this expectation succeeds, consumes as many events from the source
+  /// stream as are consumed by all the conditions. If multiple orderings are
+  /// satisfied, chooses the ordering which consumed the most events.
+  ///
+  /// Checking every ordering of [conditions] is O(n!) in the worst case, so
+  /// this should only be used with a small number of overlapping conditions.
+  /// If checking orderings exceeds an internal limit of attempted condition
+  /// checks, this expectation fails without consuming any events.
+  ///
+  /// {@example /example/async/stream_queue/in_any_order.dart}
+  @awaitNotRequired
+  Future<void> inAnyOrder(
+    Iterable<Condition<StreamQueue<T>>> conditions,
+  ) async {
+    final conditionList = conditions.toList();
+    final descriptions = <Iterable<String>>[];
+    await _expectAsync(
+      () => descriptions.isEmpty
+          ? ['satisfies ${conditionList.length} conditions in any order']
+          : [
+              'satisfies in any order:',
+              for (final description in descriptions) ...description,
+            ],
+      (actual) async {
+        final descriptionFuture = conditionList
+            .map((c) async => await c.describe())
+            .wait;
+        final everMatched = List.filled(conditionList.length, false);
+        final deepestFailure =
+            List<({int satisfiedCount, CheckFailure failure})?>.filled(
+              conditionList.length,
+              null,
+            );
+        final budget = _AttemptBudget(_maxInAnyOrderAttempts);
+        final matched = await _tryInAnyOrder(
+          actual,
+          conditionList,
+          [for (var i = 0; i < conditionList.length; i++) i],
+          everMatched,
+          deepestFailure,
+          budget,
+        );
+        descriptions.addAll(await descriptionFuture);
+        if (budget.exceeded) {
+          return Rejection(
+            actual: ['a stream'],
+            which: [
+              'exceeded the limit of $_maxInAnyOrderAttempts condition checks '
+                  'while trying orderings; use fewer overlapping conditions',
+            ],
+          );
+        }
+        if (matched) return null;
+
+        int? bestIndex;
+        for (var i = 0; i < conditionList.length; i++) {
+          final failure = deepestFailure[i];
+          if (failure == null) continue;
+          if (bestIndex == null) {
+            bestIndex = i;
+            continue;
+          }
+          final bestNeverMatched = !everMatched[bestIndex];
+          final currentNeverMatched = !everMatched[i];
+          if (currentNeverMatched != bestNeverMatched) {
+            if (currentNeverMatched) bestIndex = i;
+          } else if (failure.satisfiedCount >
+              deepestFailure[bestIndex]!.satisfiedCount) {
+            bestIndex = i;
+          }
+        }
+
+        final chosen = deepestFailure[bestIndex!]!;
+        return Rejection(
+          actual: ['a stream'],
+          which: [
+            'did not satisfy all conditions in any order',
+            if (chosen.satisfiedCount > 0)
+              'after satisfying ${chosen.satisfiedCount} '
+                  '${chosen.satisfiedCount == 1 ? 'condition' : 'conditions'}, '
+                  'failed to satisfy the condition at index $bestIndex '
+                  'because it:'
+            else
+              'failed to satisfy the condition at index $bestIndex because it:',
+            ...indent(chosen.failure.describeNested()),
+          ],
+        );
+      },
+    );
+  }
+
+  /// Returns whether [queue] satisfies the remaining [conditions] in any order,
+  /// committing the ordering that consumes the most events.
+  ///
+  /// [remainingIndices] holds the indices into [conditions] that still need to
+  /// be satisfied at this step of the recursion.
+  ///
+  /// [everMatched] and [deepestFailure] are shared across all recursive calls
+  /// and indexed by original condition index: [everMatched] records whether
+  /// each condition succeeded in at least one attempted ordering, and
+  /// [deepestFailure] records each condition's failure from the ordering that
+  /// satisfied the most preceding conditions before reaching it.
+  ///
+  /// [budget] bounds the total number of condition checks across all recursive
+  /// calls so overlapping conditions cannot trigger unbounded O(n!) work.
+  Future<bool> _tryInAnyOrder(
+    StreamQueue<T> queue,
+    List<Condition<StreamQueue<T>>> conditions,
+    List<int> remainingIndices,
+    List<bool> everMatched,
+    List<({int satisfiedCount, CheckFailure failure})?> deepestFailure,
+    _AttemptBudget budget,
+  ) async {
+    if (remainingIndices.isEmpty) return true;
+    if (budget.exceeded) return false;
+    final satisfiedCount = conditions.length - remainingIndices.length;
+
+    void recordFailure(int index, CheckFailure failure) {
+      final previous = deepestFailure[index];
+      if (previous == null || satisfiedCount > previous.satisfiedCount) {
+        deepestFailure[index] = (
+          satisfiedCount: satisfiedCount,
+          failure: failure,
+        );
+      }
+    }
+
+    if (remainingIndices.length == 1) {
+      if (!budget.consume()) return false;
+      final index = remainingIndices.single;
+      final failure = await conditions[index].softCheck(queue);
+      if (failure == null) {
+        everMatched[index] = true;
+        return true;
+      }
+      recordFailure(index, failure);
+      return false;
+    }
+
+    final transaction = queue.startTransaction();
+    // Create all sibling queues before any branch consumes events, because
+    // StreamQueueTransaction's underlying StreamSplitter closes once all
+    // existing splits finish reading the stream.
+    final copies = [
+      for (var i = 0; i < remainingIndices.length; i++) transaction.newQueue(),
+    ];
+    StreamQueue<T>? longestAccepted;
+
+    for (var i = 0; i < remainingIndices.length; i++) {
+      if (!budget.consume()) break;
+      final index = remainingIndices[i];
+      final copy = copies[i];
+      final failure = await conditions[index].softCheck(copy);
+      if (failure != null) {
+        recordFailure(index, failure);
+        continue;
+      }
+      everMatched[index] = true;
+
+      final rest = [
+        for (var j = 0; j < remainingIndices.length; j++)
+          if (j != i) remainingIndices[j],
+      ];
+      if (!await _tryInAnyOrder(
+        copy,
+        conditions,
+        rest,
+        everMatched,
+        deepestFailure,
+        budget,
+      )) {
+        if (budget.exceeded) break;
+        continue;
+      }
+
+      if (longestAccepted == null ||
+          copy.eventsDispatched > longestAccepted.eventsDispatched) {
+        longestAccepted = copy;
+      }
+    }
+
+    if (!budget.exceeded && longestAccepted != null) {
+      transaction.commit(longestAccepted);
+      return true;
+    }
+    transaction.reject();
+    return false;
+  }
+
   /// Expects that the stream statisfies at least one condition from
   /// [conditions].
   ///
@@ -540,6 +734,27 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
         );
       }
     });
+  }
+}
+
+/// The maximum number of individual condition checks [StreamChecks.inAnyOrder]
+/// will perform before bailing out.
+const _maxInAnyOrderAttempts = 10000;
+
+/// Mutable budget shared across recursive [StreamChecks._tryInAnyOrder] calls.
+class _AttemptBudget {
+  int _remaining;
+  bool exceeded = false;
+
+  _AttemptBudget(this._remaining);
+
+  bool consume() {
+    if (_remaining <= 0) {
+      exceeded = true;
+      return false;
+    }
+    _remaining--;
+    return true;
   }
 }
 

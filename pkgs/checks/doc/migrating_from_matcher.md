@@ -102,7 +102,8 @@ check(because: 'some explanation', actual).expectation();
     may need to replace `.equals()` with `.deepEquals()`.
 -   Streams must be explicitly wrapped into a `StreamQueue` before they can be
     tested for behavior. Use `check(actualStream).withQueue`.
--   `emitsAnyOf` is `Subject<StreamQueue>.anyOf`. `emitsInOrder` is `inOrder`.
+-   `emitsAnyOf` is `Subject<StreamQueue>.anyOf`, `emitsInOrder` is `inOrder`,
+    and `emitsInAnyOrder` is `inAnyOrder`.
     The arguments are `Condition<StreamQueue<T>>` and match
     a behavior of the entire stream. In `matcher` the elements to expect could
     have been a bare value to check for equality, a matcher for the emitted
@@ -161,7 +162,6 @@ check(because: 'some explanation', actual).expectation();
     `inInclusiveRange`, `inOpenClosedRange`. Use cascades to chain a check for
     both ends of the range onto the same subject.
 -   `containsOnce`: TODO add missing expectation
--   `emitsInAnyOrder`: TODO add missing expectation
 -   `expectAsync` and `expectAsyncUntil`. Continue to import
     `package:test/expect.dart` for these APIs.
 -   `isIn`: TODO add missing expectation

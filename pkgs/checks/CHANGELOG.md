@@ -1,6 +1,7 @@
 ## 0.4.1-wip
 
 - Add a data driven fix to replace `AsyncCondition` with `Condition`.
+- Add `StreamChecks.inAnyOrder`.
 
 ## 0.4.0
 
