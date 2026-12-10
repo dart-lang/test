@@ -77,8 +77,8 @@ class _AllOf extends Matcher {
     Map matchState,
     bool verbose,
   ) {
-    var matcher = matchState['matcher'] as Matcher;
-    matcher.describeMismatch(
+    var matcher = matchState['matcher'] as Matcher?;
+    matcher?.describeMismatch(
       item,
       mismatchDescription,
       matchState['state'] as Map,

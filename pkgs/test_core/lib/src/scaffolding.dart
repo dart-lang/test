@@ -21,11 +21,31 @@ import 'runner/standalone_global_setup_stub.dart'
 import 'runner/suite.dart';
 import 'util/os.dart';
 
-// Hide implementations which don't support being run directly.
-// This file is an almost direct copy of import below, but with the global
-// declarer added.
+// Explicitly show symbols so new exports from
+// `package:test_api/scaffolding.dart` don't conflict with
+// `package:matcher/expect.dart` during migration.
+// This library is an almost direct copy of the `test_api/scaffolding.dart`, but
+// with the global declarer added for `group`, `setUp`, `setUpAll`, `tearDown`,
+// `tearDownAll`, and `test`.
 export 'package:test_api/scaffolding.dart'
-    hide group, setUp, setUpAll, tearDown, tearDownAll, test;
+    show
+        OnPlatform,
+        Retry,
+        Skip,
+        Tags,
+        TestFailure,
+        TestLocation,
+        TestOn,
+        Timeout,
+        addTearDown,
+        globalSetup,
+        markTestSkipped,
+        printOnFailure,
+        pumpEventQueue,
+        registerException,
+        skip,
+        spawnHybridCode,
+        spawnHybridUri;
 
 /// The global declarer.
 ///

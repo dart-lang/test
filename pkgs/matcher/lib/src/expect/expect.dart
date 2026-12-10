@@ -5,6 +5,7 @@
 // ignore_for_file: deprecated_member_use_from_same_package
 
 import 'package:test_api/hooks.dart';
+import 'package:test_api/scaffolding.dart' show fail;
 
 import '../async_matcher_restriction.dart';
 import '../description.dart';
@@ -184,15 +185,11 @@ Future _expect(
       return Future.sync(() {});
     }
   } catch (e, trace) {
-    reason ??= '$e at $trace';
+    reason = reason == null ? '$e at $trace' : '$reason\n$e at $trace';
+    fail(formatFailure(matcher as Matcher, actual, '', reason: reason));
   }
-  fail(formatter(actual, matcher as Matcher, reason, matchState, verbose));
+  fail(formatter(actual, matcher, reason, matchState, verbose));
 }
-
-/// Convenience method for throwing a new [TestFailure] with the provided
-/// [message].
-/// {@example /example/expect/fail.dart}
-Never fail(String message) => throw TestFailure(message);
 
 // The default error formatter.
 @Deprecated('Will be removed in 0.13.0.')
