@@ -4,6 +4,7 @@
 - Report the offset of the first differing character in the failure message
   for `StringChecks.startsWith` with a `String` argument, in the same style as
   `StringChecks.equals`.
+- Add `CoreChecks.isContainedBy` and `StringChecks.isSubstringOf`.
 
 ## 0.4.0
 

@@ -133,6 +133,9 @@ check(because: 'some explanation', actual).expectation();
 -   `completion(Matcher)` -> `completes(condition)`
 -   `containsPair(key, value)` -> Use `Subject<Map>[key].equals(value)`
 -   `hasLength(expected)` -> `length.equals(expected)`
+-   `isIn(expected)` -> `isContainedBy(expected)` for `Iterable`,
+    `isContainedBy(expected.keys)` for `Map`, or
+    `Subject<String>.isSubstringOf(expected)` for `String`
 -   `isNot(Matcher)` -> `not(condition)`
 -   `pairwiseCompare` -> `pairwiseMatches`
 -   `same` -> `identicalTo`
@@ -160,16 +163,19 @@ check(because: 'some explanation', actual).expectation();
 -   Numeric range comparison, `inClosedOpenRange`, `inExclusiveRange`,
     `inInclusiveRange`, `inOpenClosedRange`. Use cascades to chain a check for
     both ends of the range onto the same subject.
--   `containsOnce`: TODO add missing expectation
+-   `containsOnce`: filter with `Iterable.where` and check the length or
+    `single`, e.g. `check(iterable.where((e) => e == expected)).length.equals(1)`
+    (or `has('matching elements', (i) => i.where(...)).length.equals(1)` in a
+    nested condition).
 -   `emitsInAnyOrder`: TODO add missing expectation
 -   `expectAsync` and `expectAsyncUntil`. Continue to import
     `package:test/expect.dart` for these APIs.
--   `isIn`: TODO add missing expectation
 -   `orderedEquals`: Use `deepEquals`. If the equality needs to specifically
     *not* be deep equality (this is unusual, nested collections are unlikely to
     have a meaningful equality), force using `operator ==` at the first level
     with `.deepEquals(expected.map((e) => Condition.it()..equals(e)))`;
--   `predicate`: TODO add missing expectation
+-   `predicate`: Write an extension on `Subject<T>` using `context.expect` from
+    `package:checks/context.dart`.
 
 ## Improvements you can expect
 
