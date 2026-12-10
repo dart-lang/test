@@ -38,6 +38,7 @@ export 'package:test_api/scaffolding.dart'
         TestOn,
         Timeout,
         addTearDown,
+        fail,
         globalSetup,
         markTestSkipped,
         printOnFailure,

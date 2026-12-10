@@ -1,5 +1,8 @@
 ## 1.34.1-wip
 
+* Export `fail` from `package:test/scaffolding.dart` (re-exported from
+  `package:test_api/scaffolding.dart`).
+* Bump and narrow the `matcher` dependency constraint to `>=0.13.0 <0.13.1`.
 * Fix unhandled zone errors, duplicate-completion crashes on synchronous
   streams, and hangs on empty streams when awaiting a VM test socket
   connection.

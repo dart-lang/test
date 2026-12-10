@@ -20,6 +20,7 @@ export 'package:test_core/src/scaffolding.dart'
         TestOn,
         Timeout,
         addTearDown,
+        fail,
         globalSetup,
         group,
         markTestSkipped,

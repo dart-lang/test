@@ -33,9 +33,14 @@ void main() {
       final testApiPath = p.joinAll(
         testPathParts.take(testPathParts.length - 1).followedBy(['test_api']),
       );
+      final matcherPath = p.joinAll(
+        testPathParts.take(testPathParts.length - 1).followedBy(['matcher']),
+      );
       dependencyOverrides =
           '''
 dependency_overrides:
+  matcher:
+    path: $matcherPath
   test:
     path: $testPath
   test_core:

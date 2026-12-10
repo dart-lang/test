@@ -20,7 +20,7 @@ dependencies:
 
   # Use a tight version constraint to ensure that a constraint on matcher
   # properly constrains all features it provides.
-  matcher: '>=0.12.16 <0.13.1'
+  matcher: '>=0.13.0 <0.13.1'
 
   package_config: ">=2.0.0 <4.0.0"
   path: ^1.8.0
