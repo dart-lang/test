@@ -9,4 +9,29 @@
 /// frameworks like `package:checks`.
 library;
 
-export 'package:test_core/src/scaffolding.dart';
+export 'package:test_core/src/scaffolding.dart'
+    show
+        OnPlatform,
+        Retry,
+        Skip,
+        Tags,
+        TestFailure,
+        TestLocation,
+        TestOn,
+        Timeout,
+        addTearDown,
+        fail,
+        globalSetup,
+        group,
+        markTestSkipped,
+        printOnFailure,
+        pumpEventQueue,
+        registerException,
+        setUp,
+        setUpAll,
+        skip,
+        spawnHybridCode,
+        spawnHybridUri,
+        tearDown,
+        tearDownAll,
+        test;

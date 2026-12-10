@@ -1,4 +1,16 @@
-## 0.6.22-wip
+## 0.6.23-wip
+
+* Export `fail` from `package:test_core/scaffolding.dart` (re-exported from
+  `package:test_api/scaffolding.dart`).
+* Avoid reporting an unhandled zone error from `DetachingFuture` when the
+  wrapped future completes with an error.
+* Fix unhandled zone errors, duplicate-completion crashes on synchronous
+  streams, and hangs on empty streams when awaiting a VM test socket
+  connection.
+* Fix a crash when a timeout uses upper-case units, such as `--timeout 30S`
+  or `timeout: 30S` in `dart_test.yaml`.
+
+## 0.6.22
 
 * Default to the `failures-only` reporter when executed by an AI coding agent.
 * Print a summary of failing tests at the end of the `failures-only` reporter.
@@ -27,6 +39,10 @@
 * The JSON reporter adds a `retried` field to `testDone` events and reports
   protocol version 0.1.2. A `setUpAll` that passes on retry is now hidden, as
   the protocol documents.
+* Add `skip(String message)` function to mark the current test as skipped and
+  immediately exit the test.
+* Avoid printing an extra blank line when closing the debugging console after
+  it has already stopped.
 
 ## 0.6.21
 

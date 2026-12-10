@@ -108,6 +108,23 @@ void main() {
 
       check(1).isRejectedBy(.it()..identicalTo(2), which: ['is not identical']);
     });
+    group('isContainedBy', () {
+      test('succeeds when contained by iterable', () {
+        check(1).isContainedBy([1, 2, 3]);
+        check('a').isContainedBy(['a', 'b']);
+      });
+      test('rejects when not contained by iterable', () {
+        check(4).isRejectedBy(
+          .it()..isContainedBy([1, 2, 3]),
+          which: ['is not contained by [1, 2, 3]'],
+        );
+      });
+      test('can be described', () {
+        check(
+          Condition.it<int>()..isContainedBy([1, 2, 3]),
+        ).hasSyncDescription().deepEquals(['  is contained by [1, 2, 3]']);
+      });
+    });
   });
   group('NullabilityChecks', () {
     group('isNotNull', () {

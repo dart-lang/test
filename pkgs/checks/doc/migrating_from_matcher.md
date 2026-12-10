@@ -297,6 +297,9 @@ expectations that accept a `Condition` (such as `completes`, `emits`, or
 -   `greaterThan`, `greaterThanOrEqualTo`, `lessThan`, `lessThanOrEqualTo` ->
     `isGreaterThan`, `isGreaterOrEqual`, `isLessThan`, `isLessOrEqual`
 -   `hasLength(expected)` -> `length.equals(expected)`
+-   `isIn(expected)` -> `isContainedBy(expected)` for `Iterable`,
+    `isContainedBy(expected.keys)` for `Map`, or
+    `Subject<String>.isSubstringOf(expected)` for `String`
 -   `isNot(Matcher)` -> `not(condition)` (or `isNotA<T>()` for negated type
     checks)
 -   `matches(RegExp)` -> `Subject<String>.matchesPattern(RegExp(...))`
@@ -333,8 +336,6 @@ expectations that accept a `Condition` (such as `completes`, `emits`, or
     `inInclusiveRange`, `inOpenClosedRange`): Chain both bounds onto the same
     subject with cascades (for example,
     `check(n)..isGreaterOrEqual(min)..isLessThan(max)`).
--   `isIn(collection)`: Invert the check and test the collection instead, for
-    example `check(collection).contains(actual)`.
 -   `predicate(fn, description)`: Extract a boolean with
     `.has(description, fn).isTrue` for one-off checks, or write a custom
     extension method using `package:checks/context.dart` for reusable checks.
@@ -346,7 +347,9 @@ expectations that accept a `Condition` (such as `completes`, `emits`, or
     `emitsInAnyOrder`, and the `isSorted*` matchers (`isSorted`,
     `isSortedUsing`, `isSortedBy`, `isSortedByCompare`): No built-in single-call
     equivalent yet. Keep `expect` where needed, or for `containsOnce` filter the
-    iterable first (`check(items.where((e) => e == target)).length.equals(1)`).
+    iterable first (`check(items.where((e) => e == target)).length.equals(1)`,
+    or `has('matching elements', (i) => i.where(...)).length.equals(1)` in a
+    nested condition).
 -   `expectAsync0` through `expectAsync6`, `expectAsyncUntil0` through
     `expectAsyncUntil6`, and `neverCalled`: Continue to import
     `package:test/expect.dart` (optionally restricted with `show`) for these

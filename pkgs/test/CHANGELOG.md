@@ -1,5 +1,18 @@
-## 1.34.0-wip
+## 1.34.1-wip
 
+* Export `fail` from `package:test/scaffolding.dart` (re-exported from
+  `package:test_api/scaffolding.dart`).
+* Bump and narrow the `matcher` dependency constraint to `>=0.13.0 <0.13.1`.
+* Fix unhandled zone errors, duplicate-completion crashes on synchronous
+  streams, and hangs on empty streams when awaiting a VM test socket
+  connection.
+* Fix a crash when a timeout uses upper-case units, such as `--timeout 30S`
+  or `timeout: 30S` in `dart_test.yaml`.
+
+## 1.34.0
+
+* Add `skip(String message)` function to mark the current test as skipped and
+  immediately exit the test.
 * Default to the `failures-only` reporter when executed by an AI coding agent.
 * Print a summary of failing tests at the end of the `failures-only` reporter.
 * Support `globalSetup` and `addGlobalTearDown` to execute global setup scripts
@@ -46,6 +59,10 @@
   before connecting is still replaced, up to 3 attempts, while time remains.
   Without a `suite_load_timeout`, connecting to a browser no longer times out.
 * Print console output from pages in Firefox to the browser output.
+* Inline a minimal Node.js preamble and drop the `node_preamble` dependency,
+  fixing `Random.secure()` on Node.js 19+.
+* Wait for asynchronous callbacks (such as `expectAsync0`) registered after an
+  `await` in `tearDown`, `addTearDown`, and `tearDownAll`.
 
 ## 1.33.0
 
