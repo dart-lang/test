@@ -26,11 +26,29 @@ because `matcher` helpers are top-level functions or getters returning a
 `Matcher`, whereas `checks` expectations are extension members on `Subject`.
 You can add `Subject` extensions with the same names alongside existing custom
 `Matcher` helpers and migrate both the utilities and their call sites
-incrementally. When writing a `Subject` extension in a file that also imports
-`package:test/test.dart`, prefix calls on the subject with `this.` (or import
-only `package:test/scaffolding.dart` in that file): an unqualified `isEmpty;`
-or `equals(x);` inside the extension body resolves to the top-level matcher
-instead of `this.` and silently passes with no analyzer error.
+incrementally.
+
+As a best practice, define `Subject` extensions in a file that does not import
+`package:matcher`, `package:test/test.dart`, or `package:test/expect.dart`.
+Inside a `Subject` extension body, an unqualified call like `isEmpty;` or
+`equals(x);` resolves to the top-level matcher instead of `this.` and silently
+passes with no analyzer error. If a file needs both `Subject` extensions and
+legacy `Matcher` helpers during a migration, import `package:matcher` or
+`package:test/test.dart` with a prefix (`as matcher` or `as test`) so top-level
+matchers cannot shadow `Subject` members:
+
+```dart
+import 'package:checks/checks.dart';
+import 'package:test/test.dart' as test; // Avoids shadowing Subject members.
+
+extension StatusCodeChecks on Subject<int> {
+  void get isOk {
+    equals(200); // Calls Subject.equals instead of matcher's top-level equals.
+  }
+}
+
+test.Matcher isOkMatcher() => test.equals(200);
+```
 
 ### _Should_ I migrate all at once?
 
