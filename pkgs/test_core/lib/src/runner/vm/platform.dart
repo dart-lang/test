@@ -10,6 +10,7 @@ import 'dart:isolate';
 
 import 'package:async/async.dart';
 import 'package:coverage/coverage.dart';
+import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:pub_semver/pub_semver.dart';
 import 'package:stream_channel/isolate_channel.dart';
@@ -806,15 +807,67 @@ Future<Set<String>> _filterCoveragePackages(
 
 // TODO(https://github.com/dart-lang/sdk/issues/64166) remove along with the
 // integration test when the min SDK does not leak sockets to subproceesses.
-extension<T> on Stream<T> {
+@visibleForTesting
+extension FastFirst<T> on Stream<T> {
   /// Like [first] but does not wait for the Future returned when cancelling the
   /// stream subscription.
+  ///
+  /// The stream must be a single-subscription stream (not a broadcast stream)
+  /// and must not emit events synchronously during [listen].
   Future<T> get fastFirst {
+    assert(!isBroadcast);
     final completer = Completer<T>();
-    final subscription = listen(
-      completer.complete,
-      onError: completer.completeError,
+    late final StreamSubscription<T> subscription;
+    subscription = listen(
+      (value) {
+        if (completer.completeOnce(value)) {
+          unawaited(subscription.cancel());
+        }
+      },
+      onError: (Object error, StackTrace stackTrace) {
+        if (completer.completeErrorOnce(error, stackTrace)) {
+          unawaited(subscription.cancel());
+        }
+      },
+      onDone: () {
+        completer.completeErrorOnce(StateError('No element'));
+      },
     );
-    return completer.future..whenComplete(subscription.cancel);
+    assert(!completer.isCompleted);
+    return completer.future;
+  }
+}
+
+extension<T> on Completer<T> {
+  /// Completes [future] with [value] if this completer is not already
+  /// completed.
+  ///
+  /// Returns `true` if this call completed the completer, or `false` if
+  /// [isCompleted] was already `true`.
+  ///
+  /// The completer is marked as completed immediately when this method is
+  /// called, even if [value] is a [Future] that has not yet completed. Calling
+  /// `completeOnce(someFuture)` followed by `completeOnce(otherValue)` returns
+  /// `false` on the second call even if `someFuture` has not completed and no
+  /// listeners on [future] have received a value yet.
+  bool completeOnce([FutureOr<T>? value]) {
+    if (isCompleted) return false;
+    complete(value);
+    return true;
+  }
+
+  /// Completes [future] with [error] and optional [stackTrace] if this
+  /// completer is not already completed.
+  ///
+  /// Returns `true` if this call completed the completer, or `false` if
+  /// [isCompleted] was already `true`.
+  ///
+  /// If this completer was previously completed with a [Future] via [complete]
+  /// or [completeOnce], [isCompleted] is immediately `true` and this method
+  /// returns `false` even if that future has not yet completed.
+  bool completeErrorOnce(Object error, [StackTrace? stackTrace]) {
+    if (isCompleted) return false;
+    completeError(error, stackTrace);
+    return true;
   }
 }

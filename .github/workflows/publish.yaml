@@ -37,4 +37,3 @@ jobs:
     with:
       working-directory: ${{ needs.package.outputs.directory }}
       use-flutter: false
-      ignore-warnings: true

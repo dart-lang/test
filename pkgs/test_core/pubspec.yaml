@@ -1,5 +1,5 @@
 name: test_core
-version: 0.6.22
+version: 0.6.23-wip
 description: A basic library for writing tests and running them on the VM.
 repository: https://github.com/dart-lang/test/tree/master/pkgs/test_core
 issue_tracker: https://github.com/dart-lang/test/issues?q=is%3Aissue+is%3Aopen+label%3Apackage%3Atest
@@ -28,8 +28,9 @@ dependencies:
   source_span: ^1.8.0
   stack_trace: ^1.10.0
   stream_channel: ^2.1.0
-  # Use an exact version until the test_api package is stable.
-  test_api: 0.7.16
+  # Pin to a single version until test_api is stable.
+  # Written as a narrow range because `pub publish` warns on exact versions.
+  test_api: '>=0.7.17-wip <0.7.18'
   vm_service: '>=6.0.0 <16.0.0'
   yaml: ^3.0.0
 

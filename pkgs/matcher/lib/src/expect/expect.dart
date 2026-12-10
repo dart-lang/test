@@ -5,6 +5,7 @@
 // ignore_for_file: deprecated_member_use_from_same_package
 
 import 'package:test_api/hooks.dart';
+import 'package:test_api/scaffolding.dart' show fail;
 
 import '../async_matcher_restriction.dart';
 import '../description.dart';
@@ -189,11 +190,6 @@ Future _expect(
   }
   fail(formatter(actual, matcher, reason, matchState, verbose));
 }
-
-/// Convenience method for throwing a new [TestFailure] with the provided
-/// [message].
-/// {@example /example/expect/fail.dart}
-Never fail(String message) => throw TestFailure(message);
 
 // The default error formatter.
 @Deprecated('Will be removed in 0.13.0.')

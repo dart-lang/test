@@ -1,3 +1,11 @@
+## 1.34.1-wip
+
+* Fix unhandled zone errors, duplicate-completion crashes on synchronous
+  streams, and hangs on empty streams when awaiting a VM test socket
+  connection.
+* Fix a crash when a timeout uses upper-case units, such as `--timeout 30S`
+  or `timeout: 30S` in `dart_test.yaml`.
+
 ## 1.34.0
 
 * Add `skip(String message)` function to mark the current test as skipped and
@@ -50,6 +58,8 @@
 * Print console output from pages in Firefox to the browser output.
 * Inline a minimal Node.js preamble and drop the `node_preamble` dependency,
   fixing `Random.secure()` on Node.js 19+.
+* Wait for asynchronous callbacks (such as `expectAsync0`) registered after an
+  `await` in `tearDown`, `addTearDown`, and `tearDownAll`.
 
 ## 1.33.0
 

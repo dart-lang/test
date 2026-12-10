@@ -1,3 +1,13 @@
+## 0.6.23-wip
+
+* Avoid reporting an unhandled zone error from `DetachingFuture` when the
+  wrapped future completes with an error.
+* Fix unhandled zone errors, duplicate-completion crashes on synchronous
+  streams, and hangs on empty streams when awaiting a VM test socket
+  connection.
+* Fix a crash when a timeout uses upper-case units, such as `--timeout 30S`
+  or `timeout: 30S` in `dart_test.yaml`.
+
 ## 0.6.22
 
 * Default to the `failures-only` reporter when executed by an AI coding agent.
