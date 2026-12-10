@@ -264,20 +264,23 @@ way brings the context of that structure through to failure messages, so
 failures for different reasons will have distinguishable and actionable failure
 messages.
 
-### Prefer TypeMatcher to building an expected value from production constants
+### Prefer TypeMatcher to building a full expected value
 
 When a test checks a value object, such as one built with `built_value` or any
 class that overrides `operator ==`, it is tempting to build a complete
-`expected` instance and compare with `equals`. If some of the fields of the
-expected instance can only be filled in by reading them from the code under
-test, the test confirms only that the code returns the value it returns. A bug
-in those fields cannot fail the test, and every field, interesting or not, must
-be filled in for the objects to compare as equal.
+`expected` instance and compare with `equals`. Doing so forces every field,
+interesting or not, to be populated for the objects to compare as equal,
+implicitly coupling the test to unrelated fields and making it brittle when
+fields are added or changed. Production data should not be made public (for
+example with `@visibleForTesting`) solely to populate unrelated fields in test
+expectations.
 
 For example, given production code like:
 
 ```dart
 class ReportService {
+  // Exposed only so tests can construct a full expected Report.
+  @visibleForTesting
   static const defaultColumns = ['name', 'status', 'clicks'];
 
   Future<Report> load(String reportId) async {
@@ -292,7 +295,8 @@ class ReportService {
 }
 ```
 
-Avoid copying the production constant into the expected value:
+Avoid building a full expected value when the test only checks a subset of
+fields:
 
 ```dart
 test('loads the report title', () async {
@@ -301,7 +305,7 @@ test('loads the report title', () async {
   final expected = Report(
     id: 'some-id',
     title: 'Quarterly summary',
-    // Copied from the code under test, so this can never fail.
+    // Unrelated to the behavior under test, but required for equality.
     columns: ReportService.defaultColumns,
     rows: [],
   );
@@ -341,14 +345,10 @@ Each argument may be a value or another `Matcher`, such as
 `matchesReport(rows: isNotEmpty)`.
 
 The test now states which behavior it covers, does not need updates when
-unrelated fields change, and when it fails the message names the field that did
-not match instead of printing two large objects that must be compared by eye.
-If a field like `columns` is worth testing, check it against a literal value so
-that an unintended change to the production constant fails the test:
-
-```dart
-expect(report, matchesReport(columns: ['name', 'status', 'clicks']));
-```
+unrelated fields are added or changed, and `defaultColumns` can remain private
+in `ReportService`. When the expectation fails, the message names the field that
+did not match instead of printing two large objects that must be compared by
+eye.
 
 See also [Prefer Narrow Assertions in Unit Tests][narrow-assertions].
 
