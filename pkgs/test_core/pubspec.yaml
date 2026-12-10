@@ -28,8 +28,9 @@ dependencies:
   source_span: ^1.8.0
   stack_trace: ^1.10.0
   stream_channel: ^2.1.0
-  # Use an exact version until the test_api package is stable.
-  test_api: 0.7.17-wip
+  # Pin to a single version until test_api is stable.
+  # Written as a narrow range because `pub publish` warns on exact versions.
+  test_api: '>=0.7.17-wip <0.7.18'
   vm_service: '>=6.0.0 <16.0.0'
   yaml: ^3.0.0
 
