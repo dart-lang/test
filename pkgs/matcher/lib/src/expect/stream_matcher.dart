@@ -162,7 +162,7 @@ class _StreamMatcher extends AsyncMatcher implements StreamMatcher {
 
             // Wait on a timer tick so all buffered events are emitted.
             await Future<void>.delayed(Duration.zero);
-            _unawaited(subscription.cancel());
+            unawaited(subscription.cancel());
 
             var eventsString = events
                 .map((event) {
@@ -206,5 +206,3 @@ class _StreamMatcher extends AsyncMatcher implements StreamMatcher {
   Description describe(Description description) =>
       description.add('should ').add(this.description);
 }
-
-void _unawaited(Future<void> f) {}
