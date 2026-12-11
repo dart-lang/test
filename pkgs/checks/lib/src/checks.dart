@@ -44,10 +44,10 @@ extension SkipExtension<T> on Subject<T> {
   ///     ..skip('reason the expectation is temporarily not met').notChecked();
   /// ```
   ///
-  /// If `skip` is invoked by a [Condition] within a call [Condition.softCheck]
-  /// or [Condition.describe] it will still mark the test as skipped, even
-  /// though failing the expectation would not have otherwise caused the test to
-  /// fail.
+  /// If `skip` is invoked by a [Condition] within a call to
+  /// [ConditionExtension.softCheck] or [ConditionExtension.describe] it will
+  /// still mark the test as skipped, even though failing the expectation would
+  /// not have otherwise caused the test to fail.
   Subject<T> skip(String message) {
     TestHandle.current.markSkipped(message);
     return Subject._(_SkippedContext());
@@ -95,6 +95,27 @@ Subject<T> check<T>(T value, {String? because}) => Subject._(
 
 /// A set of expectations that can be checked against a [Subject].
 ///
+/// Create a condition using [Condition.it] and invoke expectations on it:
+///
+/// ```dart
+/// check(values).any(.it()..isGreaterThan(0));
+/// ```
+///
+/// Conditions can be applied, checked, or described using the
+/// [ConditionExtension] methods in `package:checks/context.dart`.
+final class Condition<T> implements Subject<T> {
+  Condition._();
+
+  /// Creates a new [Condition] to record expectations against a [Subject] of
+  /// type [T].
+  static Condition<T> it<T>() => ._();
+
+  @override
+  final _ReplayContext<T> _context = .new();
+}
+
+/// Methods for applying, checking, and describing a [Condition].
+///
 /// Conditions which have asynchronous interactions will return a [Future] from
 /// [apply], [softCheck], and [describe]. Conditions which have had only
 /// synchronous expectations will return a synchronous result from these
@@ -103,36 +124,41 @@ Subject<T> check<T>(T value, {String? because}) => Subject._(
 /// Synchronous variants [applySync], [softCheckSync], and [describeSync] return
 /// non-[Future] values always, but will throw an [AsyncConditionDisallowed]
 /// exception if asynchronous expectations were invoked on the condition.
-abstract final class Condition<T> {
-  static ConditionSubject<T> it<T>() => ._();
-
+extension ConditionExtension<T> on Condition<T> {
   /// Run these expectations against [subject].
-  FutureOr<void> apply(Subject<T> subject);
+  FutureOr<void> apply(Subject<T> subject) => _context.apply(subject);
 
   /// Run these expectations against [subject].
   ///
   /// Asynchronous expectations are not allowed and will cause a runtime error
   /// if they were used.
-  void applySync(Subject<T> subject);
+  void applySync(Subject<T> subject) {
+    final result = _context.apply(subject);
+    if (result is Future) throw AsyncConditionDisallowed._('Async');
+  }
 
   /// Checks whether [value] satisfies all expectations invoked in this
   /// condition, without throwing an exception for failed expectations.
   ///
-  /// The future will complete to `null` if all expectations are satisfied,
-  /// otherwise it will complete to the [CheckFailure] for the first expectation
-  /// that fails.
-  FutureOr<CheckFailure?> softCheck(T value);
+  /// Returns (or completes to) `null` if all expectations are satisfied,
+  /// otherwise returns (or completes to) the [CheckFailure] for the first
+  /// expectation that fails.
+  FutureOr<CheckFailure?> softCheck(T value) =>
+      _context.softCheck(value, allowAsync: true);
 
   /// Checks whether [value] satisfies all expectations invoked in this
   /// condition, without throwing an exception for failed expectations.
   ///
-  /// The future will complete to `null` if all expectations are satisfied,
-  /// otherwise it will complete to the [CheckFailure] for the first expectation
-  /// that fails.
+  /// Returns `null` if all expectations are satisfied, otherwise returns the
+  /// [CheckFailure] for the first expectation that fails.
   ///
   /// Asynchronous expectations are not allowed and will cause a runtime error
   /// if they were used.
-  CheckFailure? softCheckSync(T value);
+  CheckFailure? softCheckSync(T value) {
+    final result = _context.softCheck(value, allowAsync: false);
+    if (result is Future) throw AsyncConditionDisallowed._('Async');
+    return result;
+  }
 
   /// Creates a description of the expectations invoked in this condition.
   ///
@@ -143,8 +169,8 @@ abstract final class Condition<T> {
   /// value did not meet the last expectation in this condition, without the
   /// first labeled line.
   ///
-  /// This method should not throw exxceptions.
-  FutureOr<Iterable<String>> describe();
+  /// This method should not throw exceptions.
+  FutureOr<Iterable<String>> describe() => _context.describe(allowAsync: true);
 
   /// Creates a description of the expectations invoked in this condition.
   ///
@@ -159,39 +185,6 @@ abstract final class Condition<T> {
   /// if they were used.
   ///
   /// This method should not throw exceptions.
-  Iterable<String> describeSync();
-}
-
-/// A [Subject] that records the checks that are performed and expose them as an
-/// [Condition].
-final class ConditionSubject<T> implements Condition<T>, Subject<T> {
-  ConditionSubject._();
-  @override
-  final _ReplayContext<T> _context = .new();
-
-  @override
-  FutureOr<void> apply(Subject<T> subject) => _context.apply(subject);
-
-  @override
-  void applySync(Subject<T> subject) {
-    final result = _context.apply(subject);
-    if (result is Future) throw AsyncConditionDisallowed._('Async');
-  }
-
-  @override
-  FutureOr<CheckFailure?> softCheck(T value) =>
-      _context.softCheck(value, allowAsync: true);
-  @override
-  CheckFailure? softCheckSync(T value) {
-    final result = _context.softCheck(value, allowAsync: false);
-    if (result is Future) throw AsyncConditionDisallowed._('Async');
-    return result;
-  }
-
-  @override
-  FutureOr<Iterable<String>> describe() => _context.describe(allowAsync: true);
-
-  @override
   Iterable<String> describeSync() {
     final result = _context.describe(allowAsync: false);
     if (result is Future) throw AsyncConditionDisallowed._('Async');
@@ -450,20 +443,20 @@ extension ContextExtension<T> on Subject<T> {
 /// ```
 ///
 /// When an expectation is rejected for a subject within a call to
-/// [Condition.softCheck] a [CheckFailure] will be returned with the rejection,
-/// as well as a [FailureDetail] which could be used to format the same failure
-/// message thrown by the [check] subject.
+/// [ConditionExtension.softCheck] a [CheckFailure] will be returned with the
+/// rejection, as well as a [FailureDetail] which could be used to format the
+/// same failure message thrown by the [check] subject.
 ///
 /// {@template callbacks_may_be_unused}
 /// The description of an expectation may never be shown to the user, so the
 /// callback may never be invoked.
 /// If all the conditions on a subject succeed, or if the failure detail for a
-/// failed [Condition.softCheck] or [Condition.softCheckSync] is never read,
-/// the descriptions will be unused. String formatting for the descriptions
-/// should be performed in the callback, not ahead of time.
+/// failed [ConditionExtension.softCheck] or [ConditionExtension.softCheckSync]
+/// is never read, the descriptions will be unused. String formatting for the
+/// descriptions should be performed in the callback, not ahead of time.
 ///
 /// The context for a subject may hold a real "actual" value to test against, or
-/// it may have a placeholder within a call to [Condition.describe].
+/// it may have a placeholder within a call to [ConditionExtension.describe].
 /// A context with a placeholder value will not invoke the callback to check
 /// expectations.
 ///
@@ -482,7 +475,7 @@ extension ContextExtension<T> on Subject<T> {
 /// {@endtemplate}
 /// {@template unawaited_limitations}
 /// Calls to [expectUnawaited] may not be performed by a [Condition] if the
-/// [Condition.softCheck] method is used.
+/// [ConditionExtension.softCheck] method is used.
 /// {@endtemplate}
 ///
 /// Expectation extension methods can access the context for the subject with
@@ -1578,10 +1571,10 @@ class _ExpectationClause implements _ClauseDescription {
 /// subject.
 ///
 /// When there is no value to extract from, such as within
-/// [Condition.describe] or after an earlier rejection within a soft check, the
-/// guard is not [satisfied] and counts as an expectation like any other. A
-/// guard which is itself rejected is described by the failing expectation
-/// clause instead.
+/// [ConditionExtension.describe] or after an earlier rejection within a soft
+/// check, the guard is not [satisfied] and counts as an expectation like any
+/// other. A guard which is itself rejected is described by the failing
+/// expectation clause instead.
 final class _GuardClause extends _ExpectationClause {
   /// Whether the value was extracted, so the precondition is known to hold.
   final bool satisfied;

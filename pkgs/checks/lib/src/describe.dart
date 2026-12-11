@@ -6,7 +6,7 @@ import 'dart:convert';
 
 import 'package:meta/meta.dart' show internal;
 
-import 'checks.dart' show Condition;
+import 'checks.dart' show Condition, ConditionExtension;
 
 /// Returns a pretty-printed representation of [object].
 ///

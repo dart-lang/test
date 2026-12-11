@@ -255,10 +255,10 @@ an `Extracted.rejection`; extensions should avoid throwing exceptions.
 Descriptions of the clause checked by `expect` or the label for `nest` are
 passed as callbacks separately from the predicate or extractor. When there are
 no failures the description callbacks are not called. When a condition is
-described with `Condition.describe()` or `Condition.describeSync()`, the
-description callbacks are called without running the predicates. Conditions can
-also be checked against values without throwing a test failure using
-`Condition.softCheck()` or `Condition.softCheckSync()`.
+described with `describe()` or `describeSync()`, the description callbacks are
+called without running the predicates. Conditions can also be checked against
+values without throwing a test failure using `softCheck()` or
+`softCheckSync()`.
 
 ```dart
 extension CustomChecks on Subject<CustomType> {

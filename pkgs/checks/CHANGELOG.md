@@ -1,5 +1,14 @@
 ## 0.4.1-wip
 
+- Move `apply`, `applySync`, `softCheck`, `softCheckSync`, `describe`, and
+  `describeSync` from instance members on `Condition` to `ConditionExtension`
+  exported only from `package:checks/context.dart`, and merge the unexported
+  `ConditionSubject` into `final class Condition`. This is technically a
+  breaking change for callers invoking those members through
+  `package:checks/checks.dart` without importing `package:checks/context.dart`,
+  which is unlikely to affect code migrated from `0.3.0` to `0.4.0` because the
+  previous top-level `softCheck` and `describe` functions were only exported
+  from `package:checks/context.dart`.
 - Add a data driven fix to replace `AsyncCondition` with `Condition`.
 - Report the offset of the first differing character in the failure message
   for `StringChecks.startsWith` with a `String` argument, in the same style as
