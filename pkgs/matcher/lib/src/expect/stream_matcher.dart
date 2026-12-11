@@ -2,6 +2,8 @@
 // for details. All rights reserved. Use of this source code is governed by a
 // BSD-style license that can be found in the LICENSE file.
 
+import 'dart:async';
+
 import 'package:async/async.dart';
 import 'package:test_api/hooks.dart';
 
@@ -160,7 +162,7 @@ class _StreamMatcher extends AsyncMatcher implements StreamMatcher {
 
             // Wait on a timer tick so all buffered events are emitted.
             await Future<void>.delayed(Duration.zero);
-            _unawaited(subscription.cancel());
+            unawaited(subscription.cancel());
 
             var eventsString = events
                 .map((event) {
@@ -196,7 +198,7 @@ class _StreamMatcher extends AsyncMatcher implements StreamMatcher {
           },
         )
         .whenComplete(() {
-          if (shouldCancelQueue) return queue.cancel();
+          if (shouldCancelQueue) unawaited(queue.cancel());
         });
   }
 
@@ -204,5 +206,3 @@ class _StreamMatcher extends AsyncMatcher implements StreamMatcher {
   Description describe(Description description) =>
       description.add('should ').add(this.description);
 }
-
-void _unawaited(Future<void> f) {}
