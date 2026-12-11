@@ -63,9 +63,8 @@ List<File> _exampleFiles() =>
 ///
 /// A recorded failure is the run of `//` comment lines that ends a test body,
 /// so it is the last thing before the closing `});`. Not every failure message
-/// starts with `Expected:` - `fail` and the future matchers report a bare
-/// message - so the position in the test is what identifies the block rather
-/// than its content.
+/// starts with `Expected:` - the future matchers report a bare message - so the
+/// position in the test is what identifies the block rather than its content.
 List<String> _recordedFailures(String source) {
   final failures = <String>[];
   var block = <String>[];
