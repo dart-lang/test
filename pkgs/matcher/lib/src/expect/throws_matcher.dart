@@ -21,23 +21,26 @@ import 'util/pretty_print.dart';
 @Deprecated('Will be removed in 0.13.0')
 const Matcher throws = Throws();
 
-/// This can be used to match three kinds of objects:
+/// Matches the object thrown by a function or reported as a [Future] error
+/// against [matcher].
 ///
-/// * A [Function] that throws an exception when called. The function cannot
-///   take any arguments. If you want to test that a function expecting
-///   arguments throws, wrap it in another zero-argument function that calls
-///   the one you want to test.
+/// The object can be an [Exception], an [Error], or any other non-null object.
+/// For example, `throwsA(isStateError)` matches a [StateError], even though
+/// `StateError` does not implement `Exception`.
 ///
-/// * A [Future] that completes with an exception. Note that this creates an
-///   asynchronous expectation. The call to `expect()` that includes this will
-///   return immediately and execution will continue. Later, when the future
-///   completes, the actual expectation will run.
+/// The actual value passed to `expect()` can be:
 ///
-/// * A [Function] that returns a [Future] that completes with an exception.
+/// * A zero-argument [Function] that throws when called. To test a function
+///   that takes arguments, wrap the call in a zero-argument function.
+/// * A [Future] that completes with an error.
+/// * A zero-argument [Function] that returns a [Future] that completes with
+///   an error.
 ///
-/// In all three cases, when an exception is thrown, this will test that the
-/// exception object matches [matcher]. If [matcher] is not an instance of
-/// [Matcher], it will implicitly be treated as `equals(matcher)`.
+/// For a future, `expect()` returns immediately and the matcher runs when
+/// the future completes. Use `await expectLater(...)` to wait for the result.
+///
+/// If [matcher] is not a [Matcher], it is treated as `equals(matcher)`.
+///
 /// {@example /example/throws/throws_a.dart}
 Matcher throwsA(Object? matcher) => Throws(wrapMatcher(matcher));
 
