@@ -472,4 +472,90 @@ void main() {
       await test.shouldExit(exit_codes.data);
     });
   });
+
+  group('custom_headers', () {
+    test('rejects an invalid map type', () async {
+      await d
+          .file('dart_test.yaml', jsonEncode({'custom_headers': 'flup'}))
+          .create();
+
+      var test = await runTest(['test.dart']);
+      expect(
+        test.stderr,
+        containsInOrder(['custom_headers must be a map', '^^^^^^']),
+      );
+      await test.shouldExit(exit_codes.data);
+    });
+
+    test('rejects an invalid key type', () async {
+      await d.file('dart_test.yaml', 'custom_headers:\n  12: bar\n').create();
+
+      var test = await runTest(['test.dart']);
+      expect(
+        test.stderr,
+        containsInOrder(['custom_headers keys must be strings', '^^']),
+      );
+      await test.shouldExit(exit_codes.data);
+    });
+
+    test('rejects an invalid value type', () async {
+      await d
+          .file(
+            'dart_test.yaml',
+            jsonEncode({
+              'custom_headers': {'X-Foo': 12},
+            }),
+          )
+          .create();
+
+      var test = await runTest(['test.dart']);
+      expect(
+        test.stderr,
+        containsInOrder(['custom_headers values must be strings', '^^']),
+      );
+      await test.shouldExit(exit_codes.data);
+    });
+
+    test('rejects an invalid header name', () async {
+      await d
+          .file(
+            'dart_test.yaml',
+            jsonEncode({
+              'custom_headers': {'Bad Header': 'value'},
+            }),
+          )
+          .create();
+
+      var test = await runTest(['test.dart']);
+      expect(
+        test.stderr,
+        containsInOrder([
+          'Invalid custom_headers key "Bad Header": must be a valid HTTP header name.',
+          '^^^^^^^^^^^^',
+        ]),
+      );
+      await test.shouldExit(exit_codes.data);
+    });
+
+    test('rejects an invalid header value', () async {
+      await d
+          .file(
+            'dart_test.yaml',
+            jsonEncode({
+              'custom_headers': {'X-Foo': 'line1\nline2'},
+            }),
+          )
+          .create();
+
+      var test = await runTest(['test.dart']);
+      expect(
+        test.stderr,
+        containsInOrder([
+          'Invalid custom_headers value for header: must not contain newlines or null bytes.',
+          '^^^^^^^^^^^^^^',
+        ]),
+      );
+      await test.shouldExit(exit_codes.data);
+    });
+  });
 }

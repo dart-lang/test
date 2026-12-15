@@ -1,5 +1,7 @@
 ## 0.6.23-wip
 
+* Add `Configuration.customHeaders`, parsed from `custom_headers` in
+  `dart_test.yaml` and the `--custom-header` CLI option.
 * Export `fail` from `package:test_core/scaffolding.dart` (re-exported from
   `package:test_api/scaffolding.dart`).
 * Avoid reporting an unhandled zone error from `DetachingFuture` when the

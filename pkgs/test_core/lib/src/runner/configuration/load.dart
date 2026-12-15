@@ -24,6 +24,7 @@ import '../suite.dart';
 import 'custom_runtime.dart';
 import 'reporters.dart';
 import 'runtime_settings.dart';
+import 'utils.dart';
 
 /// A regular expression matching a Dart identifier.
 ///
@@ -398,6 +399,7 @@ class _ConfigurationLoader {
       _disallow('include_tags');
       _disallow('exclude_tags');
       _disallow('define_platforms');
+      _disallow('custom_headers');
       return Configuration.empty;
     }
 
@@ -437,6 +439,8 @@ class _ConfigurationLoader {
 
     var defineRuntimes = _loadDefineRuntimes();
 
+    var customHeaders = _loadCustomHeaders();
+
     return Configuration.localRunner(
       globalPatterns: patterns,
       testSelections: {
@@ -446,8 +450,43 @@ class _ConfigurationLoader {
       includeTags: includeTags,
       excludeTags: excludeTags,
       defineRuntimes: defineRuntimes,
+      customHeaders: customHeaders,
     );
   }
+
+  /// Loads the `custom_headers` field.
+  Map<String, String> _loadCustomHeaders() => _getMap(
+    'custom_headers',
+    key: (keyNode) {
+      _validate(
+        keyNode,
+        'custom_headers keys must be strings.',
+        (value) => value is String,
+      );
+      var key = keyNode.value as String;
+      _validate(
+        keyNode,
+        'Invalid custom_headers key "$key": must be a valid HTTP header name.',
+        (_) => isValidHttpHeaderName(key),
+      );
+      return key;
+    },
+    value: (valueNode) {
+      _validate(
+        valueNode,
+        'custom_headers values must be strings.',
+        (value) => value is String,
+      );
+      var value = valueNode.value as String;
+      _validate(
+        valueNode,
+        'Invalid custom_headers value for header: must not contain newlines '
+        'or null bytes.',
+        (_) => isValidHttpHeaderValue(value),
+      );
+      return value;
+    },
+  );
 
   /// Returns a map representation of the `fold_stack_frames` configuration.
   ///

@@ -212,6 +212,7 @@ SuiteConfiguration suiteConfiguration({
 Configuration configuration({
   bool? help,
   String? customHtmlTemplatePath,
+  Map<String, String>? customHeaders,
   bool? version,
   bool? pauseAfterLoad,
   bool? debug,
@@ -267,6 +268,7 @@ Configuration configuration({
 }) => Configuration(
   help: help,
   customHtmlTemplatePath: customHtmlTemplatePath,
+  customHeaders: customHeaders,
   version: version,
   pauseAfterLoad: pauseAfterLoad,
   debug: debug,

@@ -15,6 +15,7 @@ import '../compiler_selection.dart';
 import '../configuration.dart';
 import '../runtime_selection.dart';
 import 'reporters.dart';
+import 'utils.dart';
 import 'values.dart';
 
 /// The parser used to parse the command-line arguments.
@@ -235,6 +236,15 @@ final ArgParser _parser = (() {
   parser.addFlag(
     'fail-fast',
     help: 'Stop running tests after the first failure.\n',
+  );
+  parser.addMultiOption(
+    'custom-header',
+    help:
+        'Custom HTTP header to add to browser test server responses.\n'
+        'Should be in the form <name>:<value>, '
+        'Example: "Cross-Origin-Opener-Policy: same-origin"',
+    valueHelp: 'name:value',
+    splitCommas: false,
   );
 
   var reporterDescriptions = <String, String>{
@@ -499,6 +509,7 @@ class _Parser {
       testRandomizeOrderingSeed: testRandomizeOrderingSeed,
       ignoreTimeouts: _ifParsed('ignore-timeouts'),
       stopOnFirstFailure: _ifParsed('fail-fast'),
+      customHeaders: _parseCustomHeadersOption(),
       // Config that isn't supported on the command line
       addTags: null,
       allowTestRandomization: null,
@@ -557,6 +568,39 @@ class _Parser {
         }
         return {reporter: value.substring(sep + 1)};
       });
+
+  Map<String, String>? _parseCustomHeadersOption() {
+    final values = _ifParsed<List<String>>('custom-header');
+    if (values == null) return null;
+    final headers = <String, String>{};
+    for (final value in values) {
+      final sep = value.indexOf(':');
+      if (sep <= 0) {
+        throw FormatException(
+          'Couldn\'t parse --custom-header "$value": '
+          'option must be in the form <name>:<value>, e.g. '
+          '"Cross-Origin-Opener-Policy: same-origin"',
+        );
+      }
+      final name = value.substring(0, sep).trim();
+      final headerValue = value.substring(sep + 1).trim();
+      if (!isValidHttpHeaderName(name)) {
+        throw FormatException(
+          'Couldn\'t parse --custom-header "$value": '
+          'invalid header name "$name".',
+        );
+      }
+      if (!isValidHttpHeaderValue(headerValue)) {
+        throw FormatException(
+          'Couldn\'t parse --custom-header "$value": '
+          'invalid header value.',
+        );
+      }
+      headers.removeWhere((k, _) => k.toLowerCase() == name.toLowerCase());
+      headers[name] = headerValue;
+    }
+    return headers;
+  }
 
   List<RegExp>? _parseCoveragePackagesOption() {
     final value = _ifParsed<List<String>>('coverage-package');

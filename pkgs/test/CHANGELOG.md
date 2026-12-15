@@ -1,5 +1,9 @@
 ## 1.34.1-wip
 
+* Add `custom_headers` configuration in `dart_test.yaml` and the
+  `--custom-header` CLI option to send custom HTTP response headers from browser
+  test servers (`dart2js`, `dart2wasm`, and precompiled), enabling features like
+  `SharedArrayBuffer` via COOP/COEP headers.
 * Export `fail` from `package:test/scaffolding.dart` (re-exported from
   `package:test_api/scaffolding.dart`).
 * Bump and narrow the `matcher` dependency constraint to `>=0.13.0 <0.13.1`.

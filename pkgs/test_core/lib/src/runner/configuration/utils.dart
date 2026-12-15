@@ -4,6 +4,16 @@
 
 import 'package:collection/collection.dart';
 
+final _httpHeaderNameRegExp = RegExp(r"^[!#$%&'*+\-.^_`|~0-9A-Za-z]+$");
+final _invalidHttpHeaderValueRegExp = RegExp(r'[\r\n\x00]');
+
+/// Returns whether [name] is a valid HTTP header field name.
+bool isValidHttpHeaderName(String name) => _httpHeaderNameRegExp.hasMatch(name);
+
+/// Returns whether [value] is a valid HTTP header field value.
+bool isValidHttpHeaderValue(String value) =>
+    !_invalidHttpHeaderValueRegExp.hasMatch(value);
+
 /// Like [mergeMaps], but assumes both maps are unmodifiable and so avoids
 /// creating a new map unnecessarily.
 ///

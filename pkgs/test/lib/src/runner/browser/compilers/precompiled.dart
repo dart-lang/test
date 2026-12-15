@@ -10,7 +10,6 @@ import 'package:path/path.dart' as p;
 import 'package:shelf/shelf.dart' as shelf;
 import 'package:shelf/shelf_io.dart' as shelf_io;
 import 'package:shelf_packages_handler/shelf_packages_handler.dart';
-import 'package:shelf_static/shelf_static.dart';
 import 'package:shelf_web_socket/shelf_web_socket.dart';
 import 'package:test_api/backend.dart'
     show Compiler, StackTraceMapper, SuitePlatform;
@@ -23,7 +22,6 @@ import 'package:web_socket_channel/web_socket_channel.dart';
 import '../../../util/math.dart';
 import '../../../util/one_off_handler.dart';
 import '../../../util/package_map.dart';
-import '../../../util/path_handler.dart';
 import '../../../util/symlink_following_static_handler.dart';
 import 'compiler_support.dart';
 
@@ -79,17 +77,11 @@ abstract class PrecompiledSupport extends CompilerSupport {
         // if none was present.
         .add(htmlWrapperHandler);
 
-    var pipeline = const shelf.Pipeline()
-        .addMiddleware(PathHandler.nestedIn(_secret))
-        .addHandler(cascade.handler);
-
-    _server.mount(
-      requestLog.wrap(
-        shelf.Cascade()
-            .add(createFileHandler(faviconPath))
-            .add(pipeline)
-            .handler,
-      ),
+    mountServer(
+      _server,
+      cascade.handler,
+      secret: _secret,
+      faviconPath: faviconPath,
     );
   }
 

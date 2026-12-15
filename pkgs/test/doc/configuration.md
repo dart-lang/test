@@ -52,6 +52,7 @@ tags:
   * [`file_reporters`](#file_reporters)
   * [`fold_stack_frames`](#fold_stack_frames)
   * [`custom_html_template_path`](#custom_html_template_path)
+  * [`custom_headers`](#custom_headers)
 * [Configuring Tags](#configuring-tags)
   * [`tags`](#tags)
   * [`add_tags`](#add_tags)
@@ -554,6 +555,25 @@ test/sample_test.dart 5:27  main.<fn>
 This field specifies the path of the HTML template file to be used for tests run in an HTML environment.
 Any HTML file that is named the same as the test and in the same directory will take precedence over the template.
 For more information about the usage of this option see [Providing a custom HTML template](https://github.com/dart-lang/test/blob/master/README.md#providing-a-custom-html-template)
+
+### `custom_headers`
+
+This field specifies custom HTTP response headers to send from browser test
+servers (`dart2js`, `dart2wasm`, and precompiled). It takes a map of header
+names to header values. For example, to enable `SharedArrayBuffer` in browser
+tests:
+
+```yaml
+custom_headers:
+  Cross-Origin-Opener-Policy: same-origin
+  Cross-Origin-Embedder-Policy: require-corp
+```
+
+Custom headers can also be passed on the command line with `--custom-header`,
+for example `--custom-header "Cross-Origin-Opener-Policy: same-origin"`.
+
+This field is not supported in the
+[global configuration file](#global-configuration).
 
 ## Configuring Tags
 

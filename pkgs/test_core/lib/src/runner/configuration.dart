@@ -48,6 +48,12 @@ class Configuration {
   /// Custom HTML template file.
   final String? customHtmlTemplatePath;
 
+  /// Custom HTTP response headers to send from browser compiler servers.
+  ///
+  /// When [merge]d, maps are combined case-insensitively with later values
+  /// taking precedence.
+  final Map<String, String> customHeaders;
+
   /// Whether `--version` was passed.
   bool get version => _version ?? false;
   final bool? _version;
@@ -272,6 +278,7 @@ class Configuration {
   factory Configuration({
     required bool? help,
     required String? customHtmlTemplatePath,
+    required Map<String, String>? customHeaders,
     required bool? version,
     required bool? pauseAfterLoad,
     required bool? debug,
@@ -330,6 +337,7 @@ class Configuration {
     var configuration = Configuration._(
       help: help,
       customHtmlTemplatePath: customHtmlTemplatePath,
+      customHeaders: customHeaders,
       version: version,
       pauseAfterLoad: pauseAfterLoad,
       debug: debug,
@@ -394,6 +402,7 @@ class Configuration {
   factory Configuration._unsafe({
     bool? help,
     String? customHtmlTemplatePath,
+    Map<String, String>? customHeaders,
     bool? version,
     bool? pauseAfterLoad,
     bool? debug,
@@ -450,6 +459,7 @@ class Configuration {
   }) => Configuration(
     help: help,
     customHtmlTemplatePath: customHtmlTemplatePath,
+    customHeaders: customHeaders,
     version: version,
     pauseAfterLoad: pauseAfterLoad,
     debug: debug,
@@ -524,6 +534,7 @@ class Configuration {
     chainStackTraces: chainStackTraces,
     help: null,
     customHtmlTemplatePath: null,
+    customHeaders: null,
     version: null,
     pauseAfterLoad: null,
     debug: null,
@@ -593,6 +604,7 @@ class Configuration {
     addTags: addTags,
     help: null,
     customHtmlTemplatePath: null,
+    customHeaders: null,
     version: null,
     pauseAfterLoad: null,
     debug: null,
@@ -668,6 +680,7 @@ class Configuration {
     chosenPresets: chosenPresets,
     overrideRuntimes: overrideRuntimes,
     help: null,
+    customHeaders: null,
     version: null,
     debug: null,
     color: null,
@@ -722,6 +735,7 @@ class Configuration {
     required BooleanSelector? includeTags,
     required BooleanSelector? excludeTags,
     required Map<String, CustomRuntime>? defineRuntimes,
+    required Map<String, String>? customHeaders,
   }) => Configuration(
     globalPatterns: globalPatterns,
     testSelections: testSelections,
@@ -729,6 +743,7 @@ class Configuration {
     includeTags: includeTags,
     excludeTags: excludeTags,
     defineRuntimes: defineRuntimes,
+    customHeaders: customHeaders,
     help: null,
     customHtmlTemplatePath: null,
     version: null,
@@ -803,6 +818,7 @@ class Configuration {
   Configuration._({
     required bool? help,
     required this.customHtmlTemplatePath,
+    required Map<String, String>? customHeaders,
     required bool? version,
     required bool? pauseAfterLoad,
     required bool? debug,
@@ -835,6 +851,7 @@ class Configuration {
     required SuiteConfiguration? suiteDefaults,
   }) : _shardBySuite = shardBySuite,
        _help = help,
+       customHeaders = _headers(customHeaders),
        _version = version,
        _pauseAfterLoad = pauseAfterLoad,
        _debug = debug,
@@ -898,6 +915,7 @@ class Configuration {
     globalPatterns: null,
     help: null,
     customHtmlTemplatePath: null,
+    customHeaders: null,
     version: null,
     pauseAfterLoad: null,
     debug: null,
@@ -927,6 +945,36 @@ class Configuration {
     includeTags: null,
     excludeTags: null,
   );
+
+  /// Returns an unmodifiable, case-insensitive-keyed copy of [input] or an
+  /// empty unmodifiable map.
+  static Map<String, String> _headers(Map<String, String>? input) {
+    if (input == null || input.isEmpty) return const {};
+    return _mergeHeaders(const {}, input);
+  }
+
+  /// Merges two HTTP header maps case-insensitively, with [map2] taking
+  /// precedence over [map1] for both key casing and value.
+  static Map<String, String> _mergeHeaders(
+    Map<String, String> map1,
+    Map<String, String> map2,
+  ) {
+    if (map1.isEmpty && map2.isEmpty) return const {};
+    if (map2.isEmpty) return map1;
+    var result = CanonicalizedMap<String, String, String>(
+      (key) => key.toLowerCase(),
+    );
+    void addAll(Map<String, String> source) {
+      source.forEach((key, value) {
+        result.remove(key);
+        result[key] = value;
+      });
+    }
+
+    addAll(map1);
+    addAll(map2);
+    return UnmodifiableMapView(result);
+  }
 
   /// Returns a set from [input].
   ///
@@ -1002,6 +1050,7 @@ class Configuration {
       help: other._help ?? _help,
       customHtmlTemplatePath:
           other.customHtmlTemplatePath ?? customHtmlTemplatePath,
+      customHeaders: _mergeHeaders(customHeaders, other.customHeaders),
       version: other._version ?? _version,
       pauseAfterLoad: other._pauseAfterLoad ?? _pauseAfterLoad,
       debug: other._debug ?? _debug,
@@ -1060,6 +1109,7 @@ class Configuration {
   Configuration change({
     bool? help,
     String? customHtmlTemplatePath,
+    Map<String, String>? customHeaders,
     bool? version,
     bool? pauseAfterLoad,
     bool? debug,
@@ -1112,6 +1162,7 @@ class Configuration {
       help: help ?? _help,
       customHtmlTemplatePath:
           customHtmlTemplatePath ?? this.customHtmlTemplatePath,
+      customHeaders: customHeaders ?? this.customHeaders,
       version: version ?? _version,
       pauseAfterLoad: pauseAfterLoad ?? _pauseAfterLoad,
       debug: debug ?? _debug,

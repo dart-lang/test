@@ -114,6 +114,8 @@ $_runtimeCompilers
                                       If "random", pick a random seed to use.
                                       If not passed, do not randomize test case execution order.
     --[no-]fail-fast                  Stop running tests after the first failure.
+    --custom-header=<name:value>      Custom HTTP header to add to browser test server responses.
+                                      Should be in the form <name>:<value>, Example: "Cross-Origin-Opener-Policy: same-origin"
 
 Output:
 -r, --reporter=<option>               Set how to print test results.

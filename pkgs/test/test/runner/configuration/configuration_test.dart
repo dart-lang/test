@@ -357,5 +357,50 @@ void main() {
         );
       });
     });
+
+    group('for customHeaders', () {
+      test('if neither is defined, preserves the default', () {
+        var merged = configuration().merge(configuration());
+        expect(merged.customHeaders, isEmpty);
+      });
+
+      test("if only the old configuration's is defined, uses it", () {
+        var merged = configuration(
+          customHeaders: {'X-Foo': 'bar'},
+        ).merge(configuration());
+        expect(merged.customHeaders, equals({'X-Foo': 'bar'}));
+      });
+
+      test("if only the new configuration's is defined, uses it", () {
+        var merged = configuration().merge(
+          configuration(customHeaders: {'X-Foo': 'bar'}),
+        );
+        expect(merged.customHeaders, equals({'X-Foo': 'bar'}));
+      });
+
+      test('if both are defined, merges them case-insensitively', () {
+        var older = configuration(
+          customHeaders: {
+            'X-Keep': 'old',
+            'Cross-Origin-Opener-Policy': 'unsafe-none',
+          },
+        );
+        var newer = configuration(
+          customHeaders: {
+            'cross-origin-opener-policy': 'same-origin',
+            'Cross-Origin-Embedder-Policy': 'require-corp',
+          },
+        );
+        var merged = older.merge(newer);
+        expect(
+          merged.customHeaders,
+          equals({
+            'X-Keep': 'old',
+            'cross-origin-opener-policy': 'same-origin',
+            'Cross-Origin-Embedder-Policy': 'require-corp',
+          }),
+        );
+      });
+    });
   });
 }

@@ -8,11 +8,13 @@ import 'dart:io';
 
 import 'package:path/path.dart' as p;
 import 'package:shelf/shelf.dart' as shelf;
+import 'package:shelf_static/shelf_static.dart';
 import 'package:test_api/backend.dart' show StackTraceMapper, SuitePlatform;
 import 'package:test_core/src/runner/configuration.dart'; // ignore: implementation_imports
 import 'package:test_core/src/runner/suite.dart'; // ignore: implementation_imports
 import 'package:web_socket_channel/web_socket_channel.dart';
 
+import '../../../util/path_handler.dart';
 import '../request_log.dart';
 
 /// The shared interface for all compiler support libraries.
@@ -30,6 +32,39 @@ abstract class CompilerSupport {
   ///
   /// Implementations wrap their server's handler with this log.
   final requestLog = BrowserRequestLog();
+
+  /// Middleware that adds [Configuration.customHeaders] to HTTP responses.
+  shelf.Middleware get customHeadersMiddleware => (handler) {
+    if (config.customHeaders.isEmpty) return handler;
+    return (request) async {
+      var response = await handler(request);
+      return response.change(headers: config.customHeaders);
+    };
+  };
+
+  /// Mounts [cascadeHandler] beneath [secret] on [server] with `favicon.ico`
+  /// serving, [customHeadersMiddleware], and [requestLog].
+  void mountServer(
+    shelf.Server server,
+    shelf.Handler cascadeHandler, {
+    required String secret,
+    required String faviconPath,
+  }) {
+    var pipeline = const shelf.Pipeline()
+        .addMiddleware(PathHandler.nestedIn(secret))
+        .addHandler(cascadeHandler);
+
+    var handler = const shelf.Pipeline()
+        .addMiddleware(customHeadersMiddleware)
+        .addHandler(
+          shelf.Cascade()
+              .add(createFileHandler(faviconPath))
+              .add(pipeline)
+              .handler,
+        );
+
+    server.mount(requestLog.wrap(handler));
+  }
 
   /// The URL at which this compiler serves its tests.
   ///

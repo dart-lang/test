@@ -91,17 +91,11 @@ class Dart2WasmSupport extends CompilerSupport with WasmHtmlWrapper {
         .add(createStaticHandler(_root))
         .add(htmlWrapperHandler);
 
-    var pipeline = const shelf.Pipeline()
-        .addMiddleware(PathHandler.nestedIn(_secret))
-        .addHandler(cascade.handler);
-
-    _server.mount(
-      requestLog.wrap(
-        shelf.Cascade()
-            .add(createFileHandler(faviconPath))
-            .add(pipeline)
-            .handler,
-      ),
+    mountServer(
+      _server,
+      cascade.handler,
+      secret: _secret,
+      faviconPath: faviconPath,
     );
   }
 
