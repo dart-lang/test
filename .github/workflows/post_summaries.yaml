@@ -10,6 +10,8 @@ on:
     types:
       - completed
 
+permissions: {}
+
 jobs:
   upload:
     uses: dart-lang/ecosystem/.github/workflows/post_summaries.yaml@1d2b5ff862c6b93cd86dd06eadac4c9f4d5d6c20 # main

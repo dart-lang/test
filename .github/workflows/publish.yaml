@@ -9,6 +9,8 @@ on:
   push:
     tags: [ '[A-z]+-v[0-9]+.[0-9]+.[0-9]+*' ]
 
+permissions: {}
+
 jobs:
   package:
     if: ${{ github.repository_owner == 'dart-lang' }}
