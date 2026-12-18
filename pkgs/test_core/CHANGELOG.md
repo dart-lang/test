@@ -43,6 +43,9 @@
   immediately exit the test.
 * Avoid printing an extra blank line when closing the debugging console after
   it has already stopped.
+* Fix a `LiveTest.run() may not be called for a closed test` crash with
+  `--fail-fast` when the last test in a group with a `tearDownAll` fails. The
+  `tearDownAll` now runs.
 
 ## 0.6.21
 
