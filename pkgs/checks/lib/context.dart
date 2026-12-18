@@ -7,6 +7,7 @@ export 'src/checks.dart'
         AsyncConditionDisallowed,
         CheckFailure,
         Condition,
+        ConditionExtension,
         Context,
         ContextExtension,
         Extracted,

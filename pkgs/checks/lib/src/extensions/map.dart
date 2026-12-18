@@ -101,6 +101,8 @@ extension MapChecks<K, V> on Subject<Map<K, V>> {
   /// Expects that the map contains some key such that [keyCondition] is
   /// satisfied.
   ///
+  /// {@macro sync_condition_only}
+  ///
   /// {@example /example/map/map/contains_key_that.dart}
   void containsKeyThat(Condition<K> keyCondition) {
     context.expect(
@@ -138,6 +140,8 @@ extension MapChecks<K, V> on Subject<Map<K, V>> {
 
   /// Expects that the map contains some value such that [valueCondition] is
   /// satisfied.
+  ///
+  /// {@macro sync_condition_only}
   ///
   /// {@example /example/map/map/contains_value_that.dart}
   void containsValueThat(Condition<V> valueCondition) {
