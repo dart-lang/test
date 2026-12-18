@@ -109,13 +109,16 @@ void main() {
 
   test('not impacted by CHROME_EXECUTABLE var', () async {
     await d.file('test.dart', '''
-import 'dart:html';
+import 'dart:js_interop';
 
 import 'package:test/test.dart';
 
+@JS('window.navigator.vendor')
+external String get navigatorVendor;
+
 void main() {
   test("success", () {
-    assert(window.navigator.vendor != 'Google Inc.');
+    assert(navigatorVendor != 'Google Inc.');
   });
 }
 ''').create();
