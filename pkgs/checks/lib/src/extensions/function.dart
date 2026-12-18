@@ -21,6 +21,8 @@ extension FunctionChecks<T> on Subject<T Function()> {
   /// fail. Instead invoke the function and check the expectation on the
   /// returned [Future].
   ///
+  /// {@macro sync_condition_only}
+  ///
   /// {@example /example/function/function/throws.dart}
   Subject<E> throws<E>([Condition<E>? that]) => context.nest<E>(
     () {
@@ -59,6 +61,8 @@ extension FunctionChecks<T> on Subject<T Function()> {
   ///
   /// If the function throws synchronously, this expectation will fail.
   ///
+  /// {@macro sync_condition_only}
+  ///
   /// {@example /example/function/function/returns_normally.dart}
   Subject<T> returnsNormally([Condition<T>? that]) => context.nest<T>(
     () => ['returns a value'],
@@ -89,6 +93,8 @@ extension VoidFunctionChecks on Subject<void Function()> {
   /// a [Subject] to check expectations on the captured printed output.
   ///
   /// If the function throws synchronously, this expectation will fail.
+  ///
+  /// {@macro sync_condition_only}
   ///
   /// {@example /example/function/function/prints.dart}
   Subject<String> prints([Condition<String>? that]) {
@@ -138,6 +144,8 @@ extension AsyncFunctionChecks on Subject<Future<void> Function()> {
   ///
   /// If the function throws synchronously or returns a [Future] that completes
   /// with an error, this expectation will fail.
+  ///
+  /// {@macro async_expectation}
   ///
   /// {@example /example/function/async_function/prints.dart}
   @meta.awaitNotRequired

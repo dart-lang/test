@@ -21,6 +21,7 @@ import '../context.dart';
 /// `Condition<dynamic>` and may not use a more specific generic.
 /// Use `Condition.it<Object?>()..isA<Type>()` to check expectations for
 /// specific element types.
+/// {@macro sync_condition_only}
 ///
 /// Elements and values within [expected] which are any other type are compared
 /// using `operator ==` equality.

@@ -44,10 +44,12 @@ extension SkipExtension<T> on Subject<T> {
   ///     ..skip('reason the expectation is temporarily not met').notChecked();
   /// ```
   ///
-  /// If `skip` is invoked by a [Condition] within a call to
-  /// [ConditionExtension.softCheck] or [ConditionExtension.describe] it will
-  /// still mark the test as skipped, even though failing the expectation would
-  /// not have otherwise caused the test to fail.
+  /// Avoid using `skip` on a [Condition]. Calling `skip` on a [Condition]
+  /// immediately marks the current test as skipped, even if the condition is
+  /// only used to describe expectations or passed to an expectation that tests
+  /// it without immediately failing the test.
+  ///
+  /// {@macro soft_check_expectations}
   Subject<T> skip(String message) {
     TestHandle.current.markSkipped(message);
     return Subject._(_SkippedContext());
@@ -100,6 +102,10 @@ Subject<T> check<T>(T value, {String? because}) => Subject._(
 /// ```dart
 /// check(values).any(.it()..isGreaterThan(0));
 /// ```
+///
+/// Some expectations are asynchronous (such as `completes` or `emits`) and can
+/// only be used inside a [Condition] passed to an asynchronous expectation;
+/// passing them to a synchronous expectation throws at runtime.
 ///
 /// Conditions can be applied, checked, or described using the
 /// [ConditionExtension] methods in `package:checks/context.dart`.
@@ -469,13 +475,16 @@ extension ContextExtension<T> on Subject<T> {
 ///
 /// Some contexts disallow certain interactions.
 /// {@template async_limitations}
-/// Calls to [expectAsync] or [nestAsync] must not be performed on a
-/// [Condition].
-/// Use [Condition] for any condition which checks async expectations.
+/// Calls to [expectAsync] or [nestAsync] cannot be performed when a [Condition]
+/// is evaluated synchronously with [ConditionExtension.applySync],
+/// [ConditionExtension.softCheckSync], or [ConditionExtension.describeSync],
+/// and will throw [AsyncConditionDisallowed].
 /// {@endtemplate}
 /// {@template unawaited_limitations}
-/// Calls to [expectUnawaited] may not be performed by a [Condition] if the
-/// [ConditionExtension.softCheck] method is used.
+/// Calls to [expectUnawaited] cannot be performed when a [Condition] is
+/// evaluated with [ConditionExtension.softCheck] or
+/// [ConditionExtension.softCheckSync], and will throw
+/// [AsyncConditionDisallowed].
 /// {@endtemplate}
 ///
 /// Expectation extension methods can access the context for the subject with
