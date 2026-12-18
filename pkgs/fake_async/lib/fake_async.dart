@@ -107,12 +107,11 @@ class FakeAsync {
     _clock = Clock(() => nonNullInitialTime.add(elapsed));
   }
 
-  /// Returns a fake [Clock] whose time can is elapsed by calls to [elapse] and
-  /// [elapseBlocking].
+  /// Returns a fake [Clock] that tracks elapsed fake time.
   ///
-  /// The returned clock starts at [initialTime] plus the fake time that's
-  /// already been elapsed. Further calls to [elapse] and [elapseBlocking] will
-  /// advance the clock as well.
+  /// The clock starts at [initialTime] plus any fake time that has already
+  /// elapsed. Calls to [elapse], [elapseBlocking], or [flushTimers] can advance
+  /// the clock.
   ///
   /// Note that it's usually easier to use the top-level [`clock`][] property.
   /// Only call this function if you want a different [initialTime] than the
