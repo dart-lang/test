@@ -1,5 +1,6 @@
 ## 0.13.0-wip
 
+* Clarify that `throwsA` can match any thrown object, including an `Error`.
 * Re-export `fail` from `package:test_api/scaffolding.dart` instead of defining
   it in `package:matcher`, and require `test_api: '>=0.7.16 <0.8.0'`.
 * **BREAKING**: Remove the deprecated `mirror_matchers.dart` library.
