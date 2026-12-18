@@ -16,7 +16,7 @@
   `describeMismatch` in `allOf`, `having`, and deep `equals` matchers against
   missing match state.
 * Cancel the temporary `StreamQueue` created when matching a `Stream` if the
-  stream emits an unexpected error, and wait for cancellation to complete.
+  stream emits an unexpected error.
 * Fix a hang when an `AsyncMatcher` nested in a synchronous matcher such as
   `allOf` fails or matches a `Future` that completes with an error.
 
