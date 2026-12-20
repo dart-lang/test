@@ -2,11 +2,22 @@
 // for details. All rights reserved. Use of this source code is governed by a
 // BSD-style license that can be found in the LICENSE file.
 
+/// {@canonicalFor checks.AsyncConditionDisallowed}
+/// {@canonicalFor checks.CheckFailure}
+/// {@canonicalFor checks.ConditionExtension}
+/// {@canonicalFor checks.Context}
+/// {@canonicalFor checks.ContextExtension}
+/// {@canonicalFor checks.Extracted}
+/// {@canonicalFor checks.FailureDetail}
+/// {@canonicalFor checks.Rejection}
+library;
+
 export 'src/checks.dart'
     show
         AsyncConditionDisallowed,
         CheckFailure,
         Condition,
+        ConditionExtension,
         Context,
         ContextExtension,
         Extracted,
