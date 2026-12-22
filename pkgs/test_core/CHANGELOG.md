@@ -9,6 +9,9 @@
   connection.
 * Fix a crash when a timeout uses upper-case units, such as `--timeout 30S`
   or `timeout: 30S` in `dart_test.yaml`.
+* Delete the test runner's temporary directory when the terminal is closed, the
+  run is interrupted with SIGHUP, or stdout is closed early. SIGHUP now also
+  stops a run started with `nohup`.
 
 ## 0.6.22
 

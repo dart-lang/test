@@ -33,8 +33,7 @@ final String _globalConfigPath = () {
 }();
 
 Future<void> main(List<String> args) async {
-  /// A merged stream of all signals that tell the test runner to shut down
-  /// gracefully.
+  /// A merged stream of all signals that tell the test runner to shut down.
   ///
   /// Signals will only be captured as long as this has an active subscription.
   /// Otherwise, they'll be handled by Dart's default signal handler, which
@@ -47,6 +46,7 @@ Future<void> main(List<String> args) async {
       : StreamGroup.merge([
           ProcessSignal.sigterm.watch(),
           ProcessSignal.sigint.watch(),
+          ProcessSignal.sighup.watch(),
         ]);
 
   Configuration configuration;
@@ -141,10 +141,13 @@ Future<void> main(List<String> args) async {
   var receivedSignal = false;
   late final StreamSubscription<void> signalSubscription;
   signalSubscription = signals.listen((signal) async {
-    if (receivedSignal) {
+    if (receivedSignal || signal == ProcessSignal.sighup) {
       // A second signal means the user wants to terminate immediately, so the
       // graceful shutdown which deletes the temporary directory won't get a
       // chance to finish. Delete it here instead, it can be very large.
+      //
+      // SIGHUP usually means the terminal is gone, so a graceful shutdown would
+      // fail as soon as it writes any output.
       deleteRunnerTempDirectorySync();
       exit(_exitCodeForSignal(signal));
     } else {
@@ -154,6 +157,16 @@ Future<void> main(List<String> args) async {
     await runner?.close();
     await signalSubscription.cancel();
   });
+
+  // Writing to stdout fails if the terminal or pipe it's connected to is
+  // closed. The unhandled error terminates the program without a graceful
+  // shutdown, so delete the temporary directory first.
+  unawaited(
+    stdout.done.onError((Object error, StackTrace stackTrace) {
+      deleteRunnerTempDirectorySync();
+      Error.throwWithStackTrace(error, stackTrace);
+    }),
+  );
 
   try {
     runner = Runner(configuration);
@@ -192,6 +205,7 @@ Future<void> main(List<String> args) async {
 ///
 /// This matches the code a shell reports for a process killed by the signal.
 int _exitCodeForSignal(ProcessSignal signal) => switch (signal) {
+  .sighup => 129,
   .sigint => 130,
   _ => 143,
 };

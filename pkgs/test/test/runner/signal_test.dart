@@ -8,9 +8,11 @@ library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
+import 'package:test_core/src/util/io.dart';
 import 'package:test_descriptor/test_descriptor.dart' as d;
 import 'package:test_process/test_process.dart';
 
@@ -189,6 +191,27 @@ void main() {
       expectTempDirEmpty();
     });
 
+    test('kills a VM test immediately on SIGHUP', () async {
+      await d.file('test.dart', '''
+import 'package:test/test.dart';
+
+void main() {
+  test("test", () {
+    print("running test");
+    while (true) {}
+  });
+}
+''').create();
+
+      var test = await _runTest(['test.dart']);
+      await expectLater(test.stdout, emitsThrough('running test'));
+      test.signal(ProcessSignal.sighup);
+      await test.shouldExit(129);
+      await expectLater(test.stderr, emitsDone);
+
+      expectTempDirEmpty();
+    });
+
     test('causes expectAsync() to always throw an error immediately', () async {
       await d.file('test.dart', '''
 import 'dart:async';
@@ -221,6 +244,48 @@ void main() {
       await signalAndQuit(test);
 
       await d.file('output', 'true').validate();
+      expectTempDirEmpty();
+    });
+
+    test('cleans up if stdout is closed', () async {
+      await d.file('test.dart', '''
+import 'dart:async';
+
+import 'package:test/test.dart';
+
+void main() {
+  test("test", () async {
+    while (true) {
+      print("running test");
+      await Future.delayed(Duration(milliseconds: 100));
+    }
+  });
+}
+''').create();
+
+      // [TestProcess] always reads all of stdout, so it can't close it early.
+      var process = await Process.start(
+        Platform.resolvedExecutable,
+        [
+          '--packages=${await Isolate.packageConfig}',
+          testExecutablePath,
+          'test.dart',
+        ],
+        workingDirectory: d.sandbox,
+        environment: {
+          '_DART_TEST_TESTING': 'true',
+          '_UNITTEST_TEMP_DIR': _tempDir,
+        },
+      );
+      addTearDown(() => process.kill(ProcessSignal.sigkill));
+      unawaited(process.stderr.drain<void>());
+
+      // This stops listening after the first match, which closes stdout.
+      await lineSplitter
+          .bind(process.stdout)
+          .firstWhere((line) => line.contains('running test'));
+      await process.exitCode;
+
       expectTempDirEmpty();
     });
   });
