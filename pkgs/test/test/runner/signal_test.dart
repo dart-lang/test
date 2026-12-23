@@ -8,9 +8,11 @@ library;
 
 import 'dart:async';
 import 'dart:io';
+import 'dart:isolate';
 
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
+import 'package:test_core/src/util/io.dart';
 import 'package:test_descriptor/test_descriptor.dart' as d;
 import 'package:test_process/test_process.dart';
 
@@ -189,6 +191,57 @@ void main() {
       expectTempDirEmpty();
     });
 
+    test('kills a VM test immediately on SIGHUP', () async {
+      await d.file('test.dart', '''
+import 'package:test/test.dart';
+
+void main() {
+  test("test", () {
+    print("running test");
+    while (true) {}
+  });
+}
+''').create();
+
+      var test = await _runTest(['test.dart']);
+      await expectLater(test.stdout, emitsThrough('running test'));
+      test.signal(ProcessSignal.sighup);
+      await test.shouldExit(129);
+      await expectLater(test.stderr, emitsDone);
+
+      expectTempDirEmpty();
+    });
+
+    test('ignores SIGHUP when run with nohup', () async {
+      await d.file('test.dart', '''
+import 'dart:io';
+
+import 'package:test/test.dart';
+
+void main() {
+  test("test", () async {
+    expect(Process.killPid(pid, ProcessSignal.sighup), isTrue);
+    // Give the runner time to handle the signal.
+    await Future.delayed(Duration(seconds: 1));
+  });
+}
+''').create();
+
+      var test = await TestProcess.start(
+        'nohup',
+        [Platform.resolvedExecutable, ...await _testArgs()],
+        workingDirectory: d.sandbox,
+        environment: _environment,
+      );
+      await expectLater(
+        test.stdout,
+        emitsThrough(contains('All tests passed!')),
+      );
+      await test.shouldExit(0);
+
+      expectTempDirEmpty();
+    });
+
     test('causes expectAsync() to always throw an error immediately', () async {
       await d.file('test.dart', '''
 import 'dart:async';
@@ -223,8 +276,54 @@ void main() {
       await d.file('output', 'true').validate();
       expectTempDirEmpty();
     });
+
+    test('cleans up if stdout is closed', () async {
+      await d.file('test.dart', '''
+import 'package:test/test.dart';
+
+void main() {
+  test("test", () async {
+    while (true) {
+      print("running test");
+      await Future.delayed(Duration(milliseconds: 100));
+    }
   });
 }
+''').create();
+
+      // [TestProcess] always reads all of stdout, so it can't close it early.
+      var process = await Process.start(
+        Platform.resolvedExecutable,
+        await _testArgs(),
+        workingDirectory: d.sandbox,
+        environment: _environment,
+      );
+      addTearDown(() => process.kill(ProcessSignal.sigkill));
+      unawaited(process.stderr.drain<void>());
+
+      // This stops listening after the first match, which closes stdout.
+      await lineSplitter
+          .bind(process.stdout)
+          .firstWhere((line) => line.contains('running test'));
+      expect(await process.exitCode, 255);
+
+      expectTempDirEmpty();
+    });
+  });
+}
+
+/// The arguments for running `test.dart` without [runTest].
+Future<List<String>> _testArgs() async => [
+  '--packages=${await Isolate.packageConfig}',
+  testExecutablePath,
+  'test.dart',
+];
+
+/// The environment for running `test.dart` without [runTest].
+Map<String, String> get _environment => {
+  '_DART_TEST_TESTING': 'true',
+  '_UNITTEST_TEMP_DIR': _tempDir,
+};
 
 Future<TestProcess> _runTest(List<String> args, {bool forwardStdio = false}) =>
     runTest(

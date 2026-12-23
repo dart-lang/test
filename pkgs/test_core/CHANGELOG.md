@@ -9,6 +9,8 @@
   connection.
 * Fix a crash when a timeout uses upper-case units, such as `--timeout 30S`
   or `timeout: 30S` in `dart_test.yaml`.
+* Add an `exitOnHangup` parameter to the runner's `main`, which deletes the
+  temporary directory and exits on SIGHUP. It's off by default.
 
 ## 0.6.22
 
