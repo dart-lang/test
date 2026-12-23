@@ -212,6 +212,36 @@ void main() {
       expectTempDirEmpty();
     });
 
+    test('ignores SIGHUP when run with nohup', () async {
+      await d.file('test.dart', '''
+import 'dart:io';
+
+import 'package:test/test.dart';
+
+void main() {
+  test("test", () async {
+    expect(Process.killPid(pid, ProcessSignal.sighup), isTrue);
+    // Give the runner time to handle the signal.
+    await Future.delayed(Duration(seconds: 1));
+  });
+}
+''').create();
+
+      var test = await TestProcess.start(
+        'nohup',
+        [Platform.resolvedExecutable, ...await _testArgs()],
+        workingDirectory: d.sandbox,
+        environment: _environment,
+      );
+      await expectLater(
+        test.stdout,
+        emitsThrough(contains('All tests passed!')),
+      );
+      await test.shouldExit(0);
+
+      expectTempDirEmpty();
+    });
+
     test('causes expectAsync() to always throw an error immediately', () async {
       await d.file('test.dart', '''
 import 'dart:async';
@@ -249,8 +279,6 @@ void main() {
 
     test('cleans up if stdout is closed', () async {
       await d.file('test.dart', '''
-import 'dart:async';
-
 import 'package:test/test.dart';
 
 void main() {
@@ -266,16 +294,9 @@ void main() {
       // [TestProcess] always reads all of stdout, so it can't close it early.
       var process = await Process.start(
         Platform.resolvedExecutable,
-        [
-          '--packages=${await Isolate.packageConfig}',
-          testExecutablePath,
-          'test.dart',
-        ],
+        await _testArgs(),
         workingDirectory: d.sandbox,
-        environment: {
-          '_DART_TEST_TESTING': 'true',
-          '_UNITTEST_TEMP_DIR': _tempDir,
-        },
+        environment: _environment,
       );
       addTearDown(() => process.kill(ProcessSignal.sigkill));
       unawaited(process.stderr.drain<void>());
@@ -284,12 +305,25 @@ void main() {
       await lineSplitter
           .bind(process.stdout)
           .firstWhere((line) => line.contains('running test'));
-      await process.exitCode;
+      expect(await process.exitCode, 255);
 
       expectTempDirEmpty();
     });
   });
 }
+
+/// The arguments for running `test.dart` without [runTest].
+Future<List<String>> _testArgs() async => [
+  '--packages=${await Isolate.packageConfig}',
+  testExecutablePath,
+  'test.dart',
+];
+
+/// The environment for running `test.dart` without [runTest].
+Map<String, String> get _environment => {
+  '_DART_TEST_TESTING': 'true',
+  '_UNITTEST_TEMP_DIR': _tempDir,
+};
 
 Future<TestProcess> _runTest(List<String> args, {bool forwardStdio = false}) =>
     runTest(

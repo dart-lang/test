@@ -32,7 +32,13 @@ final String _globalConfigPath = () {
   }
 }();
 
-Future<void> main(List<String> args) async {
+/// Runs the test runner with the command-line arguments [args].
+///
+/// If [exitOnHangup] is true, SIGHUP deletes the runner's temporary directory
+/// and exits the program. It has no effect on Windows or Fuchsia. This is off by
+/// default because programs that run this function themselves, such as
+/// `flutter test`, may have their own cleanup to do.
+Future<void> main(List<String> args, {bool exitOnHangup = false}) async {
   /// A merged stream of all signals that tell the test runner to shut down.
   ///
   /// Signals will only be captured as long as this has an active subscription.
@@ -46,7 +52,7 @@ Future<void> main(List<String> args) async {
       : StreamGroup.merge([
           ProcessSignal.sigterm.watch(),
           ProcessSignal.sigint.watch(),
-          ProcessSignal.sighup.watch(),
+          if (exitOnHangup) ProcessSignal.sighup.watch(),
         ]);
 
   Configuration configuration;
@@ -157,16 +163,6 @@ Future<void> main(List<String> args) async {
     await runner?.close();
     await signalSubscription.cancel();
   });
-
-  // Writing to stdout fails if the terminal or pipe it's connected to is
-  // closed. The unhandled error terminates the program without a graceful
-  // shutdown, so delete the temporary directory first.
-  unawaited(
-    stdout.done.onError((Object error, StackTrace stackTrace) {
-      deleteRunnerTempDirectorySync();
-      Error.throwWithStackTrace(error, stackTrace);
-    }),
-  );
 
   try {
     runner = Runner(configuration);
