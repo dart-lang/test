@@ -19,10 +19,12 @@ Future<Coverage> writeCoverage(
   final suite = controller.liveSuite.suite;
   final coverage = await controller.liveSuite.suite.gatherCoverage();
   if (coveragePath != null) {
+    final fileName =
+        '${suite.path}.${suite.platform.runtime.name.toLowerCase()}.json';
     final outfile = File(
       p.join(
         coveragePath,
-        '${suite.path}.${suite.platform.runtime.name.toLowerCase()}.json',
+        p.isWithin(p.current, fileName) ? p.relative(fileName) : fileName,
       ),
     )..createSync(recursive: true);
     final out = outfile.openWrite();

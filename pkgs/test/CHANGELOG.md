@@ -8,6 +8,8 @@
   connection.
 * Fix a crash when a timeout uses upper-case units, such as `--timeout 30S`
   or `timeout: 30S` in `dart_test.yaml`.
+* Write `--coverage` output to the specified directory when the test path is
+  absolute and inside the current directory.
 
 ## 1.34.0
 
