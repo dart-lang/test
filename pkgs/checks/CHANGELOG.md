@@ -5,6 +5,8 @@
   for `StringChecks.startsWith` with a `String` argument, in the same style as
   `StringChecks.equals`.
 - Add `CoreChecks.isContainedBy` and `StringChecks.isSubstringOf`.
+- Release the source `StreamQueue` when a transactional stream check throws
+  so subsequent reads can proceed.
 
 ## 0.4.0
 

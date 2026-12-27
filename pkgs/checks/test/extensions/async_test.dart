@@ -269,6 +269,14 @@ Which: threw 'error' at:
     });
 
     group('emitsThrough', () {
+      test('releases the transaction on a stream error', () async {
+        final queue = _countingStream(2, errorAt: 1);
+        final result = check(queue).emitsThrough(.it()..equals(42));
+        await check(result).throws<UnimplementedError>();
+
+        await check(queue).emits(.it()..equals(0));
+        await check(queue).emitsError<UnimplementedError>();
+      });
       test(
         'succeeds for a stream that eventuall emits a matching value',
         () async {
@@ -599,6 +607,16 @@ Which: threw 'error' at:
     });
 
     group('emitsAnyOf', () {
+      test('releases the transaction on a stream error', () async {
+        final queue = _countingStream(2, errorAt: 1);
+        final result = check(
+          queue,
+        ).anyOf([.it()..emits(), .it()..emitsThrough(.it()..equals(42))]);
+        await check(result).throws<ParallelWaitError>();
+
+        await check(queue).emits(.it()..equals(0));
+        await check(queue).emitsError<UnimplementedError>();
+      });
       test('succeeds for a stream that matches one condition', () async {
         await check(_countingStream(1)).anyOf([
           .it()..emits(.it()..equals(42)),
