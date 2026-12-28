@@ -37,7 +37,7 @@ void main() {
 
 If a non-matcher value is passed, it will be wrapped with [`equals()`].
 
-[`equals()`]: https://pub.dev/documentation/matcher/latest/expect/equals.html
+[`equals()`]: https://pub.dev/documentation/matcher/latest/matcher/equals.html
 
 ## Exception matchers
 
