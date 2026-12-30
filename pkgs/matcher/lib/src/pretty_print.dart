@@ -137,5 +137,7 @@ String _typeName(Object x) {
 /// sequences.
 ///
 /// This doesn't add quotes to the string, but it does escape single quote
-/// characters so that single quotes can be applied externally.
-String _escapeString(String source) => escape(source).replaceAll("'", r"\'");
+/// and dollar sign characters so that the result can be pasted into a
+/// single-quoted Dart string.
+String _escapeString(String source) =>
+    escape(source).replaceAll("'", r"\'").replaceAll(r'$', r'\$');
