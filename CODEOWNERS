@@ -3,11 +3,11 @@
 # These are suggestions; it is fine to have your changes reviewed by someone
 # else.
 
-/pkgs/checks/          @dart-lang/core-package-admins
-/pkgs/fake_async/
+/pkgs/checks/          @natebosch @dart-lang/core-package-admins
+/pkgs/fake_async/      @dart-lang/core-package-admins
 /pkgs/matcher/         @dart-lang/core-package-admins
 /pkgs/test/            @dart-lang/core-package-admins
 /pkgs/test_api/        @dart-lang/core-package-admins
 /pkgs/test_core/       @dart-lang/core-package-admins
-/pkgs/test_descriptor/
-/pkgs/test_process/
+/pkgs/test_descriptor/ @dart-lang/core-package-admins
+/pkgs/test_process/    @dart-lang/core-package-admins
