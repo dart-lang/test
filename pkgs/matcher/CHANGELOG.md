@@ -1,5 +1,7 @@
 ## 0.13.0-wip
 
+* Escape `$` when pretty-printing strings, so the printed form can be
+  pasted into a Dart string literal.
 * Clarify that `throwsA` can match any thrown object, including an `Error`.
 * Re-export `fail` from `package:test_api/scaffolding.dart` instead of defining
   it in `package:matcher`, and require `test_api: '>=0.7.16 <0.8.0'`.

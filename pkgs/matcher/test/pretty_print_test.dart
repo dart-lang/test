@@ -50,6 +50,16 @@ void main() {
       );
     });
 
+    test('containing a dollar sign', () {
+      expect(
+        prettyPrint('foo\$bar\nbaz'),
+        equals(
+          "'foo\\\$bar\\n'\n"
+          "  'baz'",
+        ),
+      );
+    });
+
     test('containing escapable characters', () {
       expect(
         prettyPrint("foo\rbar\tbaz'qux\v"),
