@@ -185,6 +185,8 @@ extension IterableChecks<T> on Subject<Iterable<T>> {
   /// ]);
   /// ```
   ///
+  /// {@macro sync_condition_only}
+  ///
   /// {@example /example/iterable/iterable/contains_matching_in_order.dart}
   void containsMatchingInOrder(Iterable<Condition<T>> conditions) {
     context.expect(
@@ -250,6 +252,8 @@ extension IterableChecks<T> on Subject<Iterable<T>> {
   /// Expects that the iterable contains at least on element such that
   /// [elementCondition] is satisfied.
   ///
+  /// {@macro sync_condition_only}
+  ///
   /// {@example /example/iterable/iterable/any.dart}
   void any(Condition<T> elementCondition) {
     context.expect(
@@ -272,6 +276,8 @@ extension IterableChecks<T> on Subject<Iterable<T>> {
   /// [elementCondition].
   ///
   /// Empty iterables will pass always pass this expectation.
+  ///
+  /// {@macro sync_condition_only}
   ///
   /// {@example /example/iterable/iterable/every.dart}
   void every(Condition<T> elementCondition) {
@@ -359,6 +365,8 @@ extension IterableChecks<T> on Subject<Iterable<T>> {
   /// worst case where conditions match many elements, and O(n^2) in more
   /// typical cases.
   ///
+  /// {@macro sync_condition_only}
+  ///
   /// {@example /example/iterable/iterable/unordered_matches.dart}
   void unorderedMatches(Iterable<Condition<T>> expected) {
     context.expect(() => prefixFirst('unordered matches ', literal(expected)), (
@@ -417,6 +425,8 @@ extension IterableChecks<T> on Subject<Iterable<T>> {
   /// [description] is used in the Expected clause. It should be a predicate
   /// without the object, for example with the description 'is less than' the
   /// full expectation will be: "pairwise is less than $expected"
+  ///
+  /// {@macro sync_condition_only}
   ///
   /// {@example /example/iterable/iterable/pairwise_matches.dart}
   void pairwiseMatches<S>(

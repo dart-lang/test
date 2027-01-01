@@ -21,6 +21,8 @@ import '../context.dart';
 /// `Condition<dynamic>` and may not use a more specific generic.
 /// Use `Condition.it<Object?>()..isA<Type>()` to check expectations for
 /// specific element types.
+/// Asynchronous expectations (such as `completes`, `emits`, or async `throws`)
+/// are not allowed in these conditions and will throw at runtime.
 ///
 /// Elements and values within [expected] which are any other type are compared
 /// using `operator ==` equality.

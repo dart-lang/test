@@ -71,13 +71,18 @@ extension CoreChecks<T> on Subject<T> {
   ///     ..isGreaterThan(0));
   /// ```
   ///
+  /// {@template sync_condition_only}
+  /// Asynchronous expectations (such as `completes`, `emits`, or async
+  /// `throws`) are not allowed in the condition and will throw at runtime.
+  /// {@endtemplate}
+  ///
   /// {@example /example/core/subject/which.dart}
   void which(Condition<T> condition) => condition.applySync(this);
 
   /// Check that the expectations invoked in [condition] are not satisfied by
   /// this value.
   ///
-  /// Asynchronous expectations are not allowed in [condition].
+  /// {@macro sync_condition_only}
   ///
   /// {@example /example/core/subject/not.dart}
   void not(Condition<T> condition) {
@@ -95,7 +100,7 @@ extension CoreChecks<T> on Subject<T> {
   /// Expects that the value satisfies the expectations invoked in at least one
   /// condition from [conditions].
   ///
-  /// Asynchronous expectations are not allowed in [conditions].
+  /// {@macro sync_condition_only}
   ///
   /// {@example /example/core/subject/any_of.dart}
   void anyOf(Iterable<Condition<T>> conditions) {
@@ -113,6 +118,8 @@ extension CoreChecks<T> on Subject<T> {
   /// Expects that the value is assignable to type [T].
   ///
   /// If the value is a [T], returns a [Subject] for further expectations.
+  ///
+  /// {@macro sync_condition_only}
   ///
   /// {@example /example/core/subject/is_a.dart}
   Subject<R> isA<R>([Condition<R>? and]) {
@@ -216,6 +223,8 @@ extension BoolChecks on Subject<bool> {
 extension NullableChecks<T> on Subject<T?> {
   /// Expects that the value is not `null`, and returns a [Subject] for the
   /// non-nullable value.
+  ///
+  /// {@macro sync_condition_only}
   ///
   /// {@example /example/core/nullable/is_not_null.dart}
   Subject<T> isNotNull([Condition<T>? and]) {

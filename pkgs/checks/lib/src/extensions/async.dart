@@ -9,6 +9,9 @@ import 'package:async/async.dart';
 import 'package:meta/meta.dart' show awaitNotRequired;
 
 import '../../context.dart';
+import 'core.dart';
+import 'iterable.dart';
+import 'map.dart';
 
 extension FutureChecks<T> on Subject<Future<T>> {
   /// Expects that the `Future` completes to a value without throwing.
@@ -19,6 +22,12 @@ extension FutureChecks<T> on Subject<Future<T>> {
   ///
   /// The returned future will complete when the subject future has completed,
   /// and [completionCondition] has optionally been checked.
+  ///
+  /// {@template async_expectation}
+  /// Because this expectation is asynchronous, it cannot be used inside a
+  /// [Condition] passed to a synchronous expectation (such as `which`, `not`,
+  /// or collection checks).
+  /// {@endtemplate}
   ///
   /// {@example /example/async/future/completes.dart}
   @awaitNotRequired
@@ -50,9 +59,22 @@ extension FutureChecks<T> on Subject<Future<T>> {
   /// If the future completes at any time, raises a test failure. This may
   /// happen after the test has already appeared to succeed.
   ///
-  /// Not compatible with [Condition.softCheck] or [Condition.softCheckSync]
-  /// since there is no concrete end point where this condition has definitely
-  /// succeeded.
+  /// Cannot be used inside a [Condition] passed to an expectation that tests
+  /// conditions without immediately failing the test, since there is no
+  /// concrete end point where this expectation has definitely succeeded.
+  ///
+  /// {@template soft_check_expectations}
+  /// Expectations that test a [Condition] without immediately failing the test
+  /// include [CoreChecks.not], [CoreChecks.anyOf], [IterableChecks.any],
+  /// [IterableChecks.every], [IterableChecks.containsMatchingInOrder],
+  /// [IterableChecks.unorderedMatches], [IterableChecks.pairwiseMatches],
+  /// [IterableChecks.deepEquals], [MapChecks.containsKeyThat],
+  /// [MapChecks.containsValueThat], [MapChecks.deepEquals],
+  /// [StreamChecks.emitsThrough], [StreamChecks.inOrder], [StreamChecks.anyOf],
+  /// [StreamChecks.neverEmits], [StreamChecks.mayEmit], and
+  /// [StreamChecks.mayEmitMultiple], as well as custom expectations defined
+  /// outside `package:checks` that test conditions without failing the test.
+  /// {@endtemplate}
   ///
   /// {@example /example/async/future/does_not_complete.dart}
   void get doesNotComplete {
@@ -91,6 +113,8 @@ extension FutureChecks<T> on Subject<Future<T>> {
   ///
   /// The returned future will complete when the subject future has completed,
   /// and [errorCondition] has optionally been checked.
+  ///
+  /// {@macro async_expectation}
   ///
   /// {@example /example/async/future/throws.dart}
   @awaitNotRequired
@@ -160,6 +184,8 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
   /// The returned future will complete when the stream has emitted, errored, or
   /// ended, and the [emittedCondition] has optionally been checked.
   ///
+  /// {@macro async_expectation}
+  ///
   /// {@example /example/async/stream_queue/emits.dart}
   @awaitNotRequired
   Future<Subject<T>> emits([Condition<T>? emittedCondition]) {
@@ -205,6 +231,8 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
   ///
   /// The returned future will complete when the stream has emitted, errored, or
   /// ended, and the [errorCondition] has optionally been checked.
+  ///
+  /// {@macro async_expectation}
   ///
   /// {@example /example/async/stream_queue/emits_error.dart}
   @awaitNotRequired
@@ -258,6 +286,8 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
   /// If this expectation succeeds, consumes the matching event and all prior
   /// events.
   ///
+  /// {@macro async_expectation}
+  ///
   /// {@example /example/async/stream_queue/emits_through.dart}
   @awaitNotRequired
   Future<void> emitsThrough(Condition<T> condition) async {
@@ -304,6 +334,8 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
   /// If this expectation succeeds, consumes as many events from the source
   /// stream as are consumed by all the conditions.
   ///
+  /// {@macro async_expectation}
+  ///
   /// {@example /example/async/stream_queue/in_order.dart}
   @awaitNotRequired
   Future<void> inOrder(Iterable<Condition<StreamQueue<T>>> conditions) async {
@@ -345,6 +377,8 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
   /// If this expectation succeeds, consumes the same events from the source
   /// queue as the satisfied condition. If multiple conditions are satisfied,
   /// chooses the condition which consumed the most events.
+  ///
+  /// {@macro async_expectation}
   ///
   /// {@example /example/async/stream_queue/any_of.dart}
   @awaitNotRequired
@@ -413,6 +447,8 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
   /// If this expectation succeeds, consumes all the events that did not satisfy
   /// [condition] until the end of the stream.
   ///
+  /// {@macro async_expectation}
+  ///
   /// {@example /example/async/stream_queue/never_emits.dart}
   @awaitNotRequired
   Future<void> neverEmits(Condition<T> condition) async {
@@ -450,6 +486,8 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
   /// If a non-matching event is emitted, no events are consumed.
   /// If a matching event is emitted, that event is consumed.
   ///
+  /// {@macro async_expectation}
+  ///
   /// {@example /example/async/stream_queue/may_emit.dart}
   @awaitNotRequired
   Future<void> mayEmit(Condition<T> condition) {
@@ -485,6 +523,8 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
   /// - An error is emitted.
   /// - The stream closes.
   ///
+  /// {@macro async_expectation}
+  ///
   /// {@example /example/async/stream_queue/may_emit_multiple.dart}
   @awaitNotRequired
   Future<void> mayEmitMultiple(Condition<T> condition) {
@@ -518,6 +558,8 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
   ///
   /// If this expectation fails, the source queue will be left in its original
   /// state, the event or error that caused it to fail will not be consumed.
+  ///
+  /// {@macro async_expectation}
   ///
   /// {@example /example/async/stream_queue/is_done.dart}
   @awaitNotRequired
