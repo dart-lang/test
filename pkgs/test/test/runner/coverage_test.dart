@@ -167,6 +167,20 @@ $dependencyOverrides
       expect(hitmap.branchHits, isNull);
     }, tags: 'pub');
 
+    test('gathers coverage for an absolute test path', () async {
+      await (await runPub(['get'], workingDirectory: pkgDir)).shouldExit(0);
+      var test = await runTest(
+        [
+          '--coverage',
+          coverageDirectory.path,
+          p.join(pkgDir, 'test/test.dart'),
+        ],
+        packageConfig: p.join(pkgDir, '.dart_tool/package_config.json'),
+        workingDirectory: pkgDir,
+      );
+      await validateCoverage(test, 'test/test.dart.vm.json');
+    }, tags: 'pub');
+
     test('gathers branch coverage for VM tests', () async {
       await (await runPub(['get'], workingDirectory: pkgDir)).shouldExit(0);
       var test = await runTest(
