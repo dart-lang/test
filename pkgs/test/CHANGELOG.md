@@ -8,6 +8,8 @@
   connection.
 * Fix a crash when a timeout uses upper-case units, such as `--timeout 30S`
   or `timeout: 30S` in `dart_test.yaml`.
+* Show the expected build output path when a browser fails to load a missing
+  JavaScript file in `--precompiled` mode.
 
 ## 1.34.0
 

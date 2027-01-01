@@ -57,6 +57,44 @@ void main() {
       await test.shouldExit(0);
     });
 
+    test('suggests checking the build output for a missing script', () async {
+      await d.dir('test', [d.file('missing.dart', 'void main() {}')]).create();
+      var path = p.join('test', 'missing.dart');
+      var output = p.join('precompiled', '$path.browser_test.dart.js');
+      var test = await runTest([
+        '-p',
+        'chrome',
+        '--precompiled=precompiled',
+        path,
+      ]);
+      expect(
+        test.stdout,
+        containsInOrder([
+          'Failed to load script at ',
+          'Check that your build generated "$output".',
+        ]),
+      );
+      await test.shouldExit(1);
+    });
+
+    test('does not suggest the default script for a custom link', () async {
+      await d.file('custom.dart', 'void main() {}').create();
+      await d.file('precompiled/custom.html', '''
+        <link rel="x-dart-test" href="custom.dart.browser_test.dart.js/other.dart">
+        <script src="packages/test/dart.js"></script>
+      ''').create();
+      var test = await runTest([
+        '-p',
+        'chrome',
+        '--precompiled=precompiled/',
+        'custom.dart',
+      ]);
+      var output = await test.stdout.rest.join('\n');
+      expect(output, contains('other.dart.browser_test.dart.js'));
+      expect(output, isNot(contains('Check that your build generated')));
+      await test.shouldExit(1);
+    });
+
     test('can use the json reporter', () async {
       var test = await runTest([
         '-p',

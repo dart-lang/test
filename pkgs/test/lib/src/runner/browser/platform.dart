@@ -207,8 +207,9 @@ class BrowserPlatform extends PlatformPlugin
     if (_closed) return null;
     await support.compileSuite(path, suiteConfig, platform);
 
+    var relativePath = p.relative(path, from: _root);
     var suiteUrl = support.serverUrl.resolveUri(
-      p.toUri('${p.withoutExtension(p.relative(path, from: _root))}.html'),
+      p.toUri('${p.withoutExtension(relativePath)}.html'),
     );
 
     if (_closed) return null;
@@ -225,17 +226,37 @@ class BrowserPlatform extends PlatformPlugin
     var browserManager = await _browserManagerFor(browser, compiler);
     if (_closed || browserManager == null) return null;
 
-    var suite = await browserManager.load(
-      path,
-      suiteUrl,
-      suiteConfig,
-      message,
-      platform.compiler,
-      mapper: (await compilerSupport(compiler)).stackTraceMapperForPath(path),
-      timeout: browserLoadTimeout(PlatformPlugin.remainingLoadTime),
-    );
-    if (_closed) return null;
-    return suite;
+    try {
+      var suite = await browserManager.load(
+        path,
+        suiteUrl,
+        suiteConfig,
+        message,
+        platform.compiler,
+        mapper: support.stackTraceMapperForPath(path),
+        timeout: browserLoadTimeout(PlatformPlugin.remainingLoadTime),
+      );
+      if (_closed) return null;
+      return suite;
+    } on LoadException catch (error) {
+      var details = error.innerError;
+      if (support is! JsPrecompiledSupport || details is! String) rethrow;
+
+      // A custom HTML file may load a different script. Only point to the
+      // build output when dart.js failed to load the expected script.
+      var script = '$relativePath.browser_test.dart.js';
+      var url = support.serverUrl.resolveUri(p.toUri(script));
+      var failure = 'Failed to load script at $url';
+      if (details != '$failure.' && !details.startsWith('$failure: ')) {
+        rethrow;
+      }
+      var output = p.join(suiteConfig.precompiledPath!, script);
+      if (File(output).existsSync()) rethrow;
+      throw LoadException(
+        path,
+        '$details\nCheck that your build generated "$output".',
+      );
+    }
   }
 
   void _checkHtmlCorrectness(String htmlPath, String path) {
