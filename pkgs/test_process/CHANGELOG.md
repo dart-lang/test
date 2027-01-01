@@ -1,5 +1,8 @@
 ## 2.1.2-wip
 
+* Allow a process started in `setUpAll` to produce output during later tests
+  without reporting a callback after `setUpAll` completed.
+* Require `test` 1.17.0 or later for the test runner hooks in `test_api`.
 * Fix a race condition where process stdout and stderr could be omitted from
   failure output when a test fails immediately after the process exits.
 

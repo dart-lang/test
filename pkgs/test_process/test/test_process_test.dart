@@ -102,6 +102,27 @@ void main() {
     await process.kill();
   });
 
+  group('a process started in setUpAll', () {
+    late TestProcess process;
+
+    setUpAll(() async {
+      process = await startDartProcess(r'''
+        stdinLines.listen((line) {
+          print("out: $line");
+          stderr.writeln("err: $line");
+        });
+      ''');
+    });
+
+    for (var message in ['one', 'two']) {
+      test('receives output for $message', () async {
+        process.stdin.writeln(message);
+        await expectLater(process.stdout, emits('out: $message'));
+        await expectLater(process.stderr, emits('err: $message'));
+      });
+    }
+  });
+
   group('stdout and stderr', () {
     test("expose the process's standard io", () async {
       var process = await startDartProcess(r'''
