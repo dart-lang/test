@@ -63,6 +63,9 @@
   fixing `Random.secure()` on Node.js 19+.
 * Wait for asynchronous callbacks (such as `expectAsync0`) registered after an
   `await` in `tearDown`, `addTearDown`, and `tearDownAll`.
+* Fix a `LiveTest.run() may not be called for a closed test` crash with
+  `--fail-fast` when the last test in a group with a `tearDownAll` fails. The
+  `tearDownAll` now runs.
 
 ## 1.33.0
 
