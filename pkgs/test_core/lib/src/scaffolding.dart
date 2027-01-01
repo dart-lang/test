@@ -30,6 +30,7 @@ import 'util/os.dart';
 export 'package:test_api/scaffolding.dart'
     show
         OnPlatform,
+        PackageFiles,
         Retry,
         Skip,
         Tags,

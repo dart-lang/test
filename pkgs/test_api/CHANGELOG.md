@@ -1,5 +1,7 @@
 ## 0.7.17-wip
 
+* Add `PackageFiles` to `package:test_api/scaffolding.dart` for reading test
+  data through the runner.
 * Fix `Timeout.parse` throwing an `ArgumentError` for upper-case units such as
   `30S`.
 

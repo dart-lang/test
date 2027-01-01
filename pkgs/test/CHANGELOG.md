@@ -1,5 +1,7 @@
 ## 1.34.1-wip
 
+* Add `PackageFiles.current.read(Uri)` to read test data through the runner
+  on the VM and in browsers.
 * Export `fail` from `package:test/scaffolding.dart` (re-exported from
   `package:test_api/scaffolding.dart`).
 * Bump and narrow the `matcher` dependency constraint to `>=0.13.0 <0.13.1`.

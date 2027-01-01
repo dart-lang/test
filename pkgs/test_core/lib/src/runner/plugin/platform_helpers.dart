@@ -63,6 +63,7 @@ RunnerSuiteController deserializeSuite(
     'foldTraceOnly': Configuration.current.foldTraceOnly.toList(),
     'allowDuplicateTestNames': suiteConfig.allowDuplicateTestNames,
     'ignoreTimeouts': suiteConfig.ignoreTimeouts,
+    'supportsPackageFiles': true,
     ...message as Map<String, dynamic>,
   });
 

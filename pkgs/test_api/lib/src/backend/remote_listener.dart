@@ -156,7 +156,11 @@ final class RemoteListener {
             // Make the declarer visible to running tests so that they'll throw
             // useful errors when calling `test()` and `group()` within a test,
             // and so they can add to the declarer's `tearDownAll()` list.
-            zoneValues: {#test.declarer: declarer},
+            zoneValues: {
+              #test.declarer: declarer,
+              #test.runner.supportsPackageFiles:
+                  message['supportsPackageFiles'] == true,
+            },
           );
         },
         (error, stackTrace) {

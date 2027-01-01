@@ -22,6 +22,7 @@ import 'package:test_api/src/backend/live_test_controller.dart'; // ignore: impl
 import 'package:test_api/src/backend/state.dart'; // ignore: implementation_imports
 
 import 'global_setup.dart';
+import 'package_files.dart';
 import 'spawn_hybrid.dart';
 
 /// A test running remotely, controlled by a stream channel.
@@ -103,6 +104,18 @@ class RunnerTest extends Test {
                   suite,
                 ).pipe(
                   testChannel.virtualChannel((msg['channel'] as num).toInt()),
+                );
+                break;
+
+              case 'read-package-file':
+                unawaited(
+                  sendPackageFile(
+                    msg['url'] as String,
+                    suite,
+                    testChannel
+                        .virtualChannel((msg['channel'] as num).toInt())
+                        .sink,
+                  ),
                 );
                 break;
 
