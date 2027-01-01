@@ -10,6 +10,7 @@ import 'package:async/async.dart';
 import 'package:meta/meta.dart';
 import 'package:path/path.dart' as p;
 import 'package:test/test.dart';
+import 'package:test_api/hooks.dart' show TestHandle;
 
 /// A wrapper for [Process] that provides a convenient API for testing its
 /// standard IO and interacting with it from a test.
@@ -230,8 +231,12 @@ class TestProcess {
   /// Signal to the test runner that the test is still making progress and
   /// shouldn't time out.
   void _heartbeat() {
-    // Interacting with the test runner's asynchronous expectation logic will
-    // notify it that the test is alive.
-    expectAsync0(() {})();
+    // The output listeners stay in the zone that started the process, even
+    // when a process started in setUpAll outlives that callback.
+    var test = TestHandle.current;
+    if (test.shouldBeDone) return;
+
+    // Completing pending work resets the running test's timeout.
+    test.markPending().complete();
   }
 }
