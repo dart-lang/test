@@ -20,6 +20,7 @@ export 'src/backend/configuration/timeout.dart' show Timeout;
 export 'src/backend/test_failure.dart' show TestFailure;
 export 'src/backend/test_location.dart' show TestLocation;
 export 'src/scaffolding/global_setup.dart' show globalSetup;
+export 'src/scaffolding/package_files.dart' show PackageFiles;
 export 'src/scaffolding/spawn_hybrid.dart' show spawnHybridCode, spawnHybridUri;
 export 'src/scaffolding/test_structure.dart'
     show addTearDown, group, setUp, setUpAll, tearDown, tearDownAll, test;

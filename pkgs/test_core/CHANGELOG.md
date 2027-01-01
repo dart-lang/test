@@ -1,5 +1,7 @@
 ## 0.6.23-wip
 
+* Resolve suite-relative, package-root-relative, and `package:` URIs for
+  `PackageFiles.current.read` on the host runner.
 * Export `fail` from `package:test_core/scaffolding.dart` (re-exported from
   `package:test_api/scaffolding.dart`).
 * Avoid reporting an unhandled zone error from `DetachingFuture` when the

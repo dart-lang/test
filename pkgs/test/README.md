@@ -26,6 +26,7 @@
   * [Whole-Package Configuration](#whole-package-configuration)
 * [Tagging Tests](#tagging-tests)
 * [Debugging](#debugging)
+* [Reading Test Data](#reading-test-data)
 * [Browser/VM Hybrid Tests](#browservm-hybrid-tests)
 * [Support for Other Packages](#support-for-other-packages)
   * [`build_runner`](#build_runner)
@@ -782,6 +783,23 @@ iframe for the current test suite is expanded to fill the browser window so you
 can see and interact with any HTML it renders. Note that the Dart animation may
 still be visible behind the iframe; to hide it, just add a `background-color` to
 the page's HTML.
+
+## Reading Test Data
+
+Use `PackageFiles.current.read` to read a fixture from the machine running
+`dart test`. The same test works on the VM and in a browser.
+
+```dart
+test('reads a binary fixture', () async {
+  final bytes = await PackageFiles.current.read(Uri.parse('data/example.bin'));
+  expect(bytes, [0, 255, 128, 42]);
+});
+```
+
+For a test in `test/parser_test.dart`, this reads `test/data/example.bin`.
+A leading slash starts at the suite's package root. You can also use
+`package:` URIs to read files in a dependency's library directory.
+A missing file returns `null`. Other read errors are reported to the test.
 
 ## Browser/VM Hybrid Tests
 

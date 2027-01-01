@@ -12,6 +12,7 @@ library;
 export 'package:test_core/src/scaffolding.dart'
     show
         OnPlatform,
+        PackageFiles,
         Retry,
         Skip,
         Tags,
