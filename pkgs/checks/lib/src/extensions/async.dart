@@ -136,7 +136,13 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
   ) => context.expectAsync(clause, (actual) async {
     final transaction = actual.startTransaction();
     final copy = transaction.newQueue();
-    final result = await predicate(copy);
+    final Rejection? result;
+    try {
+      result = await predicate(copy);
+    } catch (_) {
+      transaction.reject();
+      rethrow;
+    }
     if (result == null) {
       transaction.commit(copy);
     } else {
@@ -368,9 +374,7 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
         final descriptionFuture = conditions
             .map((c) async => await c.describe())
             .wait;
-        // soft checks are unexpected to throw, if they do the unhandled async
-        // error should surface in the test runner.
-        final failures = await conditions.map((condition) async {
+        final failuresFuture = conditions.map((condition) async {
           final copy = transaction.newQueue();
           final failure = await condition.softCheck(copy);
           if (failure == null &&
@@ -381,7 +385,15 @@ extension StreamChecks<T> on Subject<StreamQueue<T>> {
           return failure;
         }).wait;
 
-        descriptions.addAll(await descriptionFuture);
+        final List<CheckFailure?> failures;
+        try {
+          failures = await failuresFuture;
+          descriptions.addAll(await descriptionFuture);
+        } catch (_) {
+          // Reject all copies, even if another condition already succeeded.
+          transaction.reject();
+          rethrow;
+        }
         if (longestAccepted case final accepted?) {
           transaction.commit(accepted);
           return null;
