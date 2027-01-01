@@ -5,6 +5,7 @@
 import 'dart:async';
 
 import 'package:async/async.dart';
+import 'package:fake_async/fake_async.dart';
 import 'package:term_glyph/term_glyph.dart' as glyph;
 import 'package:test/test.dart';
 
@@ -439,4 +440,39 @@ void main() {
       await controller.close();
     },
   );
+
+  test("doesn't wait for onCancel to complete", () {
+    fakeAsync((async) {
+      var canceled = false;
+      var cancelCompleted = false;
+      var controller = StreamController<void>(
+        onCancel: () async {
+          canceled = true;
+          await Future<void>.delayed(const Duration(seconds: 1));
+          cancelCompleted = true;
+        },
+      );
+      var matched = false;
+      expectLater(controller.stream, emits(null)).then((_) {
+        matched = true;
+      });
+      controller.add(null);
+      async.flushMicrotasks();
+
+      try {
+        expect(
+          matched,
+          isTrue,
+          reason:
+              'expectLater should complete without waiting for onCancel to '
+              'finish',
+        );
+        expect(canceled, isTrue);
+        expect(cancelCompleted, isFalse);
+      } finally {
+        async.elapse(const Duration(seconds: 1));
+      }
+      expect(cancelCompleted, isTrue);
+    });
+  });
 }
