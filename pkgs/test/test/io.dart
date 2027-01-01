@@ -103,6 +103,11 @@ Future<void> precompileTestExecutable() async {
   _testExecutablePath = precompiledPath;
 }
 
+/// The path to the kernel file compiled by [precompileTestExecutable].
+String get testExecutablePath =>
+    _testExecutablePath ??
+    (throw StateError('You must call `precompileTestExecutable` first'));
+
 /// Runs the test executable with the package root set properly.
 ///
 /// You must invoke [precompileTestExecutable] before invoking this function.
@@ -119,13 +124,6 @@ Future<TestProcess> runTest(
   String? workingDirectory,
 }) async {
   concurrency ??= 1;
-  var testExecutablePath = _testExecutablePath;
-  if (testExecutablePath == null) {
-    throw StateError(
-      'You must call `precompileTestExecutable` before calling `runTest`',
-    );
-  }
-
   var allArgs = [
     ...?vmArgs,
     testExecutablePath,

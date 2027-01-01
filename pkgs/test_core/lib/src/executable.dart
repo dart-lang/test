@@ -32,9 +32,14 @@ final String _globalConfigPath = () {
   }
 }();
 
-Future<void> main(List<String> args) async {
-  /// A merged stream of all signals that tell the test runner to shut down
-  /// gracefully.
+/// Runs the test runner with the command-line arguments [args].
+///
+/// If [exitOnHangup] is true, SIGHUP deletes the runner's temporary directory
+/// and exits the program. It has no effect on Windows or Fuchsia. This is off by
+/// default because programs that run this function themselves, such as
+/// `flutter test`, may have their own cleanup to do.
+Future<void> main(List<String> args, {bool exitOnHangup = false}) async {
+  /// A merged stream of all signals that tell the test runner to shut down.
   ///
   /// Signals will only be captured as long as this has an active subscription.
   /// Otherwise, they'll be handled by Dart's default signal handler, which
@@ -47,6 +52,7 @@ Future<void> main(List<String> args) async {
       : StreamGroup.merge([
           ProcessSignal.sigterm.watch(),
           ProcessSignal.sigint.watch(),
+          if (exitOnHangup) ProcessSignal.sighup.watch(),
         ]);
 
   Configuration configuration;
@@ -141,10 +147,13 @@ Future<void> main(List<String> args) async {
   var receivedSignal = false;
   late final StreamSubscription<void> signalSubscription;
   signalSubscription = signals.listen((signal) async {
-    if (receivedSignal) {
+    if (receivedSignal || signal == ProcessSignal.sighup) {
       // A second signal means the user wants to terminate immediately, so the
       // graceful shutdown which deletes the temporary directory won't get a
       // chance to finish. Delete it here instead, it can be very large.
+      //
+      // SIGHUP usually means the terminal is gone, so a graceful shutdown would
+      // fail as soon as it writes any output.
       deleteRunnerTempDirectorySync();
       exit(_exitCodeForSignal(signal));
     } else {
@@ -192,6 +201,7 @@ Future<void> main(List<String> args) async {
 ///
 /// This matches the code a shell reports for a process killed by the signal.
 int _exitCodeForSignal(ProcessSignal signal) => switch (signal) {
+  .sighup => 129,
   .sigint => 130,
   _ => 143,
 };
