@@ -238,10 +238,17 @@ expectations that accept a `Condition` (such as `completes`, `emits`, or
     await check(asyncOperation()).throws<StateError>();
     ```
 -   **Streams and `StreamQueue`**: Streams must be wrapped into a `StreamQueue`
-    (from `package:async/async.dart`) before checking events. Use
-    `check(actualStream).withQueue` when checking a stream once, or construct
-    `StreamQueue(actualStream)` explicitly when checking a single-subscription
-    stream across multiple statements. `emitsAnyOf` is
+    (from `package:async/async.dart`) before checking events. Unlike `matcher`,
+    which cancels the temporary `StreamQueue` it creates for a `Stream`,
+    `check(actualStream).withQueue` leaves the queue uncanceled and paused once
+    a check completes. Use `.withQueue` only when checking a stream through
+    `.isDone` or when cancellation does not matter; otherwise construct
+    `StreamQueue(actualStream)` explicitly and cancel it (for example with
+    `addTearDown(queue.cancel)`). Explicit `StreamQueue` ownership is needed
+    when checking a single-subscription stream across multiple statements, when
+    the test relies on `onCancel` or listener cleanup, or when awaiting
+    `StreamController.close()` after checking a prefix of events (which will
+    hang if a paused subscription is never drained or canceled). `emitsAnyOf` is
     `Subject<StreamQueue>.anyOf` and `emitsInOrder` is `inOrder`; both take an
     `Iterable<Condition<StreamQueue<T>>>` matching behavior on the queue rather
     than bare values or element matchers. Use
