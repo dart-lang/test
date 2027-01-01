@@ -263,3 +263,93 @@ determined by a single "description" argument. Using `isA<SomeType>()` and the
 way brings the context of that structure through to failure messages, so
 failures for different reasons will have distinguishable and actionable failure
 messages.
+
+### Prefer TypeMatcher to building a full expected value
+
+When a test checks a value object, such as one built with `built_value` or any
+class that overrides `operator ==`, it is tempting to build a complete
+`expected` instance and compare with `equals`. Doing so forces every field,
+interesting or not, to be populated for the objects to compare as equal,
+implicitly coupling the test to unrelated fields and making it brittle when
+fields are added or changed. Production data should not be made public (for
+example with `@visibleForTesting`) solely to populate unrelated fields in test
+expectations.
+
+For example, given production code like:
+
+```dart
+class ReportService {
+  // Exposed only so tests can construct a full expected Report.
+  @visibleForTesting
+  static const defaultColumns = ['name', 'status', 'clicks'];
+
+  Future<Report> load(String reportId) async {
+    // ...
+    return Report(
+      id: reportId,
+      title: response.title,
+      columns: defaultColumns,
+      rows: response.rows.map(_toRow).toList(),
+    );
+  }
+}
+```
+
+Avoid building a full expected value when the test only checks a subset of
+fields:
+
+```dart
+test('loads the report title', () async {
+  final report = await service.load('some-id');
+
+  final expected = Report(
+    id: 'some-id',
+    title: 'Quarterly summary',
+    // Unrelated to the behavior under test, but required for equality.
+    columns: ReportService.defaultColumns,
+    rows: [],
+  );
+  expect(report, expected);
+});
+```
+
+Instead, use `isA<SomeType>()` and `TypeMatcher.having` to check the fields
+which are interesting for the test, and leave out the rest. A top level utility
+which only checks the fields it is passed can be shared across tests:
+
+```dart
+Matcher matchesReport({
+  Object? id,
+  Object? title,
+  Object? columns,
+  Object? rows,
+}) {
+  var matcher = isA<Report>();
+  if (id != null) matcher = matcher.having((r) => r.id, 'id', id);
+  if (title != null) matcher = matcher.having((r) => r.title, 'title', title);
+  if (columns != null) {
+    matcher = matcher.having((r) => r.columns, 'columns', columns);
+  }
+  if (rows != null) matcher = matcher.having((r) => r.rows, 'rows', rows);
+  return matcher;
+}
+
+test('loads the report title', () async {
+  final report = await service.load('some-id');
+
+  expect(report, matchesReport(id: 'some-id', title: 'Quarterly summary'));
+});
+```
+
+Each argument may be a value or another `Matcher`, such as
+`matchesReport(rows: isNotEmpty)`.
+
+The test now states which behavior it covers, does not need updates when
+unrelated fields are added or changed, and `defaultColumns` can remain private
+in `ReportService`. When the expectation fails, the message names the field that
+did not match instead of printing two large objects that must be compared by
+eye.
+
+See also [Prefer Narrow Assertions in Unit Tests][narrow-assertions].
+
+[narrow-assertions]: https://testing.googleblog.com/2024/04/prefer-narrow-assertions-in-unit-tests.html
